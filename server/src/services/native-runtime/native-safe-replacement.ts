@@ -23,6 +23,8 @@ import {
 import { readRemoteWorkspaceAuthority, remoteWorkspaceRunReferenceSchema } from "@paperclipai/shared";
 import { decideNativeReplacement, type NativeReplacementDecision } from "./native-replacement-evidence.js";
 import { freshSessionRetryContext } from "./fresh-session-retry-context.js";
+import { autoRetryDue, autoRetryHistoryComment, autoRetryPolicy } from "./auto-retry-policy.js";
+import { insertIssueComment } from "../issue-comment-writes.js";
 import { issueService } from "../issues.js";
 import { issueRecoveryActionService } from "../issue-recovery-actions.js";
 import { buildExecutionContinuation } from "../execution-continuation.js";
@@ -615,6 +617,8 @@ export async function reconcileSafeNativeReplacements(
         apiReceipts: record(record(run.resultJson).apiToolReceipts),
         uncertainProviderActions,
       });
+      // TVC (TVCA-556): back off 2/8/30 min before an allowed automatic retry; denials are recorded at once.
+      if (decision.allowed && autoRetryPolicy().enabled && !autoRetryDue(coordinator.attempt, run.finishedAt, now)) continue;
       if (!decision.allowed) {
         // Lack of containment can be temporary; do not prevent the next proof.
         const ownershipBound = decision.cause === OWNERSHIP_UNVERIFIED;
@@ -653,6 +657,13 @@ export async function reconcileSafeNativeReplacements(
           )
             return;
           await notifyExecutionRunWork(tx, { companyId: run.companyId, runId: run.id });
+          if (decision.cause === "execution_recovery_budget_exhausted" && task)
+            await insertIssueComment(tx as unknown as Db, {
+              companyId: run.companyId,
+              issueId: task.id,
+              authorType: "system",
+              body: autoRetryHistoryComment(coordinator.attempt, run.finishedAt, coordinator.failureCode ?? "unknown"),
+            });
           await tx
             .update(nativeRunFinalizations)
             .set({
@@ -722,7 +733,7 @@ export async function reconcileSafeNativeReplacements(
           current.failureCode !== coordinator.failureCode ||
           current.failureDetail?.successorRunId ||
           current.failureDetail?.replacementDenied ||
-          current.attempt >= 3
+          current.attempt >= autoRetryPolicy().maxAttempts
         )
           return false;
         let historicalRun: typeof heartbeatRuns.$inferSelect | undefined;

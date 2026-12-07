@@ -1,3 +1,4 @@
+import { autoRetryPolicy } from "./auto-retry-policy.js";
 /** Automatic replacement requires positive evidence at every boundary. */
 export interface NativeReplacementEvidence {
   failedSession: boolean;
@@ -24,6 +25,7 @@ export type NativeReplacementDecision =
   | { allowed: false; cause: string; nextAction: string };
 export function decideNativeReplacement(
   evidence: NativeReplacementEvidence,
+  policy = autoRetryPolicy(),
 ): NativeReplacementDecision {
   const stop = (
     cause: string,
@@ -39,10 +41,15 @@ export function decideNativeReplacement(
       "provider_failure_meaning_unverified",
       "Inspect the original provider failure and reconcile its action history. An unclassified transport failure cannot prove that a fresh session is safe.",
     );
-  if (evidence.attempts >= 3)
+  if (!policy.enabled)
+    return stop(
+      "auto_retry_disabled",
+      "Automatic retry is switched off (PAPERCLIP_AUTO_RETRY_ENABLED); choose a recovery action.",
+    );
+  if (evidence.attempts >= policy.maxAttempts)
     return stop(
       "execution_recovery_budget_exhausted",
-      "Inspect the original failure and choose a recovery action; three execution attempts have been used.",
+      `Inspect the original failure and choose a recovery action; ${evidence.attempts} execution attempts have been used.`,
     );
   if (!evidence.predecessorFenced || !evidence.providerStopped)
     return stop(
@@ -102,5 +109,5 @@ export function decideNativeReplacement(
       "uncertain_provider_action",
       `Reconcile provider action ${evidence.uncertainProviderActions[0]} before continuing. Provider-native commands have no reliable outcome receipt.`,
     );
-  return { allowed: true, remainingAttempts: 3 - evidence.attempts };
+  return { allowed: true, remainingAttempts: policy.maxAttempts - evidence.attempts };
 }
