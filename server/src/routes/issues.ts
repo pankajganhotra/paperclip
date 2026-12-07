@@ -81,6 +81,11 @@ import type { Db } from "@paperclipai/db";
 import type { ChatChannelService } from "../services/chat-channels.js";
 import { ANTIGRAVITY_SWARM_COMMAND, ANTIGRAVITY_SWARM_UNAVAILABLE, antigravitySwarmCommentRefusal, antigravitySwarmRequestFromComment, antigravitySwarmRequestRefusal, recordAntigravitySwarmRequest, withAntigravitySwarmMarkers } from "../services/antigravity-swarm.js";
 import {
+  createMentionWakeLimiter,
+  extractMentionedAgentIds,
+  resolveMaxAgentMentionWakesPerIssueHour,
+} from "../services/issue-mention-wake.js";
+import {
   activityLog,
   agentWakeupRequests,
   agents,
@@ -3764,6 +3769,56 @@ export function issueRoutes(
   const heartbeat = heartbeatService(db, {
     pluginWorkerManager: opts.pluginWorkerManager,
   });
+  const mentionWakeLimiter = createMentionWakeLimiter({
+    maxPerHour: resolveMaxAgentMentionWakesPerIssueHour(),
+  });
+  // TVC fork patch 3 (TVCA-561): wake every agent @mentioned in a comment, assignee or not.
+  const listMentionWakeTargets = async (input: {
+    companyId: string;
+    issueId: string;
+    body: string;
+    authorAgentId: string | null;
+    skipAgentId: string | null;
+  }): Promise<string[]> => {
+    if (!input.body.includes("@") && !input.body.includes("agent://")) return [];
+    const companyAgents = await db
+      .select({ id: agents.id, name: agents.name })
+      .from(agents)
+      .where(and(eq(agents.companyId, input.companyId), sql`${agents.status} <> 'terminated'`));
+    const mentioned = extractMentionedAgentIds({
+      body: input.body,
+      agents: companyAgents,
+      authorAgentId: input.authorAgentId,
+    }).filter((agentId) => agentId !== input.skipAgentId);
+    if (mentioned.length === 0) return [];
+    if (!mentionWakeLimiter.tryAcquire(input.issueId, input.authorAgentId !== null)) {
+      logger.warn({ issueId: input.issueId }, "mention wake cap reached for issue; skipping agent mention wakes");
+      return [];
+    }
+    return mentioned;
+  };
+  const mentionWakeRequest = (input: {
+    issueId: string;
+    commentId: string;
+    actorType: NonNullable<Parameters<typeof heartbeat.wakeup>[1]>["requestedByActorType"];
+    actorId: string;
+  }) => ({
+    source: "automation" as const,
+    triggerDetail: "system" as const,
+    reason: "issue_comment_mentioned",
+    payload: { issueId: input.issueId, commentId: input.commentId, mutation: "comment" },
+    requestedByActorType: input.actorType,
+    requestedByActorId: input.actorId,
+    contextSnapshot: {
+      issueId: input.issueId,
+      taskId: input.issueId,
+      commentId: input.commentId,
+      wakeCommentId: input.commentId,
+      source: "issue.comment.mention",
+      wakeReason: "issue_comment_mentioned",
+    },
+  });
+
   const commentWasCreatedByAssigneeRun = async (
     comment: { companyId: string; createdByRunId?: string | null },
     assigneeAgentId: string | null | undefined,
@@ -17547,6 +17602,24 @@ export function issueRoutes(
           }
         }
 
+        if (commentBody && comment) {
+          const mentioned = await listMentionWakeTargets({
+            companyId: issue.companyId,
+            issueId: issue.id,
+            body: commentBody,
+            authorAgentId: actor.actorType === "agent" ? actor.actorId : null,
+            skipAgentId: issue.assigneeAgentId ?? null,
+          });
+          for (const agentId of mentioned) {
+            addWakeup(agentId, mentionWakeRequest({
+              issueId: issue.id,
+              commentId: comment.id,
+              actorType: actor.actorType,
+              actorId: actor.actorId,
+            }));
+          }
+        }
+
         const becameDone =
           existing.status !== "done" && issue.status === "done";
         if (becameDone) {
@@ -21084,6 +21157,24 @@ export function issueRoutes(
                   : {}),
               },
             });
+          }
+        }
+
+        {
+          const mentioned = await listMentionWakeTargets({
+            companyId: currentIssue.companyId,
+            issueId: currentIssue.id,
+            body: comment.body,
+            authorAgentId: actor.actorType === "agent" ? actor.actorId : null,
+            skipAgentId: assigneeId ?? null,
+          });
+          for (const agentId of mentioned) {
+            addWakeup(agentId, mentionWakeRequest({
+              issueId: currentIssue.id,
+              commentId: comment.id,
+              actorType: actor.actorType,
+              actorId: actor.actorId,
+            }));
           }
         }
 

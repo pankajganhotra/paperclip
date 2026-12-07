@@ -39,7 +39,6 @@ import type {
 } from "@paperclipai/shared";
 import {
   LOW_TRUST_REVIEW_PRESET,
-  extractAgentMentionIds,
   trustPresetSchema,
   lowTrustBoundarySchema,
   lowTrustReviewPresetPolicySchema,
@@ -52,6 +51,7 @@ import {
   type TrustPresetResolution,
 } from "./trust-preset-resolver.js";
 import { logger } from "../middleware/logger.js";
+import { commentMentionsAgent } from "./issue-mention-wake.js";
 import { normalizeAgentPermissions } from "../lib/agent-permissions.js";
 import { grantsForHumanRole, normalizeHumanRole } from "./company-member-roles.js";
 import { isRunPhaseActive, measureRunPhase, type ExecutionPhase } from "./execution-preparation-timing.js";
@@ -1808,6 +1808,12 @@ function createAuthorizationService(db: Db | DbTransaction, readSnapshot?: ReadA
     issueAssigneeAgentId: string | null;
     actorAgentId: string;
   }) {
+    // TVC fork patch 3 (TVCA-561): plain "@Name" mentions grant the same reply scope as structured ones.
+    const actorAgentName = await db
+      .select({ name: agents.name })
+      .from(agents)
+      .where(eq(agents.id, input.actorAgentId))
+      .then((found) => found[0]?.name ?? null);
     const rows = await db
       .select({
         id: issueComments.id,
@@ -1820,10 +1826,16 @@ function createAuthorizationService(db: Db | DbTransaction, readSnapshot?: ReadA
         eq(issueComments.companyId, input.companyId),
         eq(issueComments.issueId, input.issueId),
         isNull(issueComments.deletedAt),
-        sql`${issueComments.body} LIKE ${"%agent://" + input.actorAgentId + "%"}`,
+        actorAgentName
+          ? or(
+            sql`${issueComments.body} LIKE ${"%agent://" + input.actorAgentId + "%"}`,
+            sql`${issueComments.body} ILIKE ${"%@%"}`,
+          )
+          : sql`${issueComments.body} LIKE ${"%agent://" + input.actorAgentId + "%"}`,
       ));
 
-    const mentionRows = rows.filter((row) => extractAgentMentionIds(row.body).includes(input.actorAgentId));
+    const actorAgent = { id: input.actorAgentId, name: actorAgentName ?? "" };
+    const mentionRows = rows.filter((row) => commentMentionsAgent(row.body, actorAgent));
     const authorUserIds = [...new Set(mentionRows.flatMap((row) => row.authorUserId ? [row.authorUserId] : []))];
     const activeAuthorUserIds = new Set(
       authorUserIds.length === 0
