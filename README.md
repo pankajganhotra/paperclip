@@ -1,3 +1,26 @@
+# tvc-paperclip
+
+TVC's fork of [Paperclip](https://github.com/paperclipai/paperclip) (MIT). Used for TVC-specific changes; the live `paperclip` service is not touched by this repo.
+
+- **Upstream:** https://github.com/paperclipai/paperclip (branch `master`), remote name `upstream`
+- **CI:** `.github/workflows/tvc-ci.yml` runs install, typecheck and build in GitHub Actions. Upstream's own workflows are disabled in this fork.
+
+## Sync with upstream
+
+```bash
+git remote add upstream https://github.com/paperclipai/paperclip.git   # once
+git fetch upstream
+git checkout master
+git merge upstream/master        # no force-push, no history rewrite
+git push origin master
+```
+
+## Patches
+
+None yet. List each TVC change here (what, why, commit) so merges stay easy.
+
+---
+
 <p align="center">
   <img src="doc/assets/banner.jpg" alt="Paperclip is the app people use to manage AI agents for work." width="720" />
 </p>
