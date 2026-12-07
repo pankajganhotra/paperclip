@@ -86,6 +86,12 @@ import {
   resolveMaxAgentMentionWakesPerIssueHour,
 } from "../services/issue-mention-wake.js";
 import {
+  ISSUE_DELEGATE_REPORTED_WAKE_REASON,
+  loadClosingComment,
+  loadParentForDelegatorWake,
+  resolveDelegatorWakeTarget,
+} from "../services/issue-delegator-wake.js";
+import {
   activityLog,
   agentWakeupRequests,
   agents,
@@ -3818,6 +3824,50 @@ export function issueRoutes(
       wakeReason: "issue_comment_mentioned",
     },
   });
+
+  // TVC fork patch 4 (TVCA-562): a delegated task that reports back wakes its delegator.
+  const delegatorWakeRequest = async (input: {
+    issue: { id: string; identifier: string | null; parentId: string | null; status: string; assigneeAgentId: string | null; createdByAgentId: string | null };
+    previousStatus: string;
+    actorType: NonNullable<Parameters<typeof heartbeat.wakeup>[1]>["requestedByActorType"];
+    actorId: string;
+    actorAgentId: string | null;
+  }) => {
+    const parent = await loadParentForDelegatorWake(db, input.issue.parentId);
+    const target = resolveDelegatorWakeTarget({
+      previousStatus: input.previousStatus,
+      nextStatus: input.issue.status,
+      assigneeAgentId: input.issue.assigneeAgentId,
+      createdByAgentId: input.issue.createdByAgentId,
+      actorAgentId: input.actorAgentId,
+      parent,
+    });
+    if (!target) return null;
+    const wakeIssueId = target.wakeOnParent && parent ? parent.id : input.issue.id;
+    const closing = await loadClosingComment(db, input.issue.id);
+    return {
+      agentId: target.agentId,
+      wakeup: {
+        source: "automation" as const,
+        triggerDetail: "system" as const,
+        reason: ISSUE_DELEGATE_REPORTED_WAKE_REASON,
+        payload: { issueId: wakeIssueId, delegatedIssueId: input.issue.id, delegatedStatus: input.issue.status },
+        requestedByActorType: input.actorType,
+        requestedByActorId: input.actorId,
+        contextSnapshot: {
+          issueId: wakeIssueId,
+          taskId: wakeIssueId,
+          source: "issue.delegate_reported",
+          wakeReason: ISSUE_DELEGATE_REPORTED_WAKE_REASON,
+          delegatedIssueId: input.issue.id,
+          delegatedIssueIdentifier: input.issue.identifier,
+          delegatedStatus: input.issue.status,
+          delegatedClosingCommentId: closing?.id ?? null,
+          delegatedClosingComment: closing?.body ?? null,
+        },
+      },
+    };
+  };
 
   const commentWasCreatedByAssigneeRun = async (
     comment: { companyId: string; createdByRunId?: string | null },
@@ -17772,6 +17822,19 @@ export function issueRoutes(
           }
         }
 
+        {
+          const delegated = await delegatorWakeRequest({
+            issue,
+            previousStatus: existing.status,
+            actorType: actor.actorType,
+            actorId: actor.actorId,
+            actorAgentId: actor.actorType === "agent" ? actor.actorId : null,
+          });
+          const key = delegated && `${delegated.agentId}:${delegated.wakeup.payload.issueId}`;
+          // children-completed (or any earlier wake) already covers this agent on this issue
+          if (delegated && key && !wakeups.has(key)) addWakeup(delegated.agentId, delegated.wakeup);
+        }
+
         for (const { agentId, wakeup } of wakeups.values()) {
           heartbeat
             .wakeup(agentId, wakeup)
@@ -21246,6 +21309,19 @@ export function issueRoutes(
               },
             });
           }
+        }
+
+        {
+          const delegated = await delegatorWakeRequest({
+            issue: currentIssue,
+            previousStatus: issueBeforeCommentDecision.status,
+            actorType: actor.actorType,
+            actorId: actor.actorId,
+            actorAgentId: actor.actorType === "agent" ? actor.actorId : null,
+          });
+          const key = delegated && `${delegated.agentId}:${delegated.wakeup.payload.issueId}`;
+          // children-completed (or any earlier wake) already covers this agent on this issue
+          if (delegated && key && !wakeups.has(key)) addWakeup(delegated.agentId, delegated.wakeup);
         }
 
         for (const { agentId, wakeup } of wakeups.values()) {
