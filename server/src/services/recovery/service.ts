@@ -4,6 +4,7 @@ import { failedRunWorkspaceHoldRefusesStart } from "../remote-workspace-writer-h
 import { ANTIGRAVITY_SWARM_UNAVAILABLE } from "../antigravity-swarm-refusal.js";
 import { DEPENDENCY_WAKE_REPEATED_FAILURE_STREAK, readDependencyWakeCircuit } from "./dependency-wake-circuit-breaker.js";
 import { INTERACTION_DELIVERY_DENIED, isInteractionDeliveryDeniedRun } from "../agent-interaction-delivery.js";
+import { sweepStaleHandoffs, type StaleHandoffWakeup } from "./stale-handoff-recovery.js";
 import { notifyScheduledRetryDispatch } from "../run-dispatch-notifications.js";
 import { OWNER_UNPROVABLE_CAUSE } from "./owner-gone-attestation.js";
 import { promoteDeferredWorkIntents } from "../work-intent-outbox.js";
@@ -6575,6 +6576,14 @@ export function recoveryService(
       // Counted with the dependency wakes, so the worker retries a failed one.
       result.enqueueFailed += stalls.failed;
       if (stalls.retryAt !== null) opts?.onDeferredDeadline?.(stalls.retryAt);
+
+      // TVC fork patch 5 (TVCA-563): stale / blocked hand-off recovery (stale-handoff-recovery.ts).
+      const stale = await sweepStaleHandoffs(db, {
+        enqueueWakeup: deps.enqueueWakeup as StaleHandoffWakeup,
+        addSystemComment: (issueId, body) => issuesSvc.addComment(issueId, body, {}, { authorType: "system" }),
+        unblock: (issueId) => issuesSvc.update(issueId, { status: "todo" }),
+      }, { companyId: opts?.companyId ?? null });
+      result.enqueueFailed += stale.failed;
     }
     if (opts?.blockerIssueId) {
       try {
