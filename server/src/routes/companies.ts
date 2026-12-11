@@ -1325,6 +1325,10 @@ export function companyRoutes(db: Db, storage?: StorageService, options?: Compan
       transitionsArchivedToActive ||
       transitionsPausedToActiveWithArchivePausedAgents;
 
+    // TVC: a board pause is the owner's Off ("manual"), which the usage governor never lifts.
+    if (body.status === "paused" && existingCompany.status !== "paused") body = { ...body, pauseReason: "manual", pausedAt: new Date() };
+    else if (body.status === "paused") body = { ...body, pauseReason: "manual" };
+    else if (body.status === "active") body = { ...body, pauseReason: null, pausedAt: null };
     const company = await svc.update(companyId, body, actor);
     if (!company) {
       res.status(404).json({ error: "Company not found" });

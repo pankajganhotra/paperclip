@@ -146,6 +146,7 @@ import { drainHttpRequestWork } from "./middleware/idle-admission.js";
 import { initializeCloudRuntimeConfig } from "./services/cloud-runtime-config.js";
 import { loadCloudBootstrapConfig, loadConfig, type Config } from "./config.js";
 import { logger } from "./middleware/logger.js";
+import { startUsageGovernor } from "./services/tvc/usage-governor-loop.js";
 import { startEventLoopStallMonitor } from "./event-loop-stall-monitor.js";
 import { setStartupQueuedRunPassPending, setStartupRecoveryPhase } from "./startup-recovery-state.js";
 import { startupTimeline } from "./startup-timeline.js";
@@ -1138,6 +1139,8 @@ async function startServerWithDatabaseTeardown(
   }));
   startupListenerBound = true;
   startupTimeline.mark("listening");
+  // TVC: Claude usage governor (account switch + ceiling pause), every 5 min.
+  if (config.heartbeatSchedulerEnabled && !isWarmStandby()) startUsageGovernor(db as any);
   // A blocked event loop lapses every controller lease and freezes every
   // request, so record each long block with the deltas that name its class.
   const eventLoopStallMonitor = startEventLoopStallMonitor({

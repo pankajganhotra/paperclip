@@ -1,0 +1,67 @@
+// TVC: every 5 min, probe both Claude accounts of each company that has them and apply decide().
+import { mkdir, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import path from "node:path";
+import { inArray } from "drizzle-orm";
+import { companies, type Db } from "@paperclipai/db";
+import { logger } from "../../middleware/logger.js";
+import { companyService } from "../companies.js";
+import { secretService } from "../secrets.js";
+import { CLAUDE_ACCOUNT_SECRET, CLAUDE_ACTIVE_TOKEN, getActiveClaudeAccount, setActiveClaudeToken } from "./active-claude-token.js";
+import { CLAUDE_ACCOUNTS, GOVERNOR_PAUSE_REASON, decide, readGovernorThresholds, type AccountUsage, type ClaudeAccount } from "./claude-usage-governor.js";
+import { probeClaudeUsage } from "./claude-usage-probe.js";
+
+const TICK_MS = 5 * 60_000;
+/** Numbers only (no token values), read by `tvc status` and the switches widget. */
+const STATE_FILE = process.env.TVC_USAGE_STATE ?? path.join(homedir(), ".tvc", "claude-usage.json");
+
+export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Promise<void> {
+  const secrets = secretService(db);
+  const { ceiling, resume } = readGovernorThresholds();
+  const snapshot: Record<string, unknown> = { at: new Date().toISOString(), ceiling, resume, companies: {} };
+  const rows = await db
+    .select({ id: companies.id, status: companies.status, pauseReason: companies.pauseReason })
+    .from(companies)
+    .where(inArray(companies.status, ["active", "paused"]));
+  for (const company of rows) {
+    try {
+      if (!(await secrets.getByName(company.id, CLAUDE_ACTIVE_TOKEN))) continue;
+      const usage = {} as Record<ClaudeAccount, AccountUsage>;
+      for (const account of CLAUDE_ACCOUNTS) {
+        const secret = await secrets.getByName(company.id, CLAUDE_ACCOUNT_SECRET[account]);
+        usage[account] = secret
+          ? await probe(await secrets.resolveSecretValue(company.id, secret.id, "latest"))
+          : { h5: null, d7: null };
+      }
+      const active = (await getActiveClaudeAccount(secrets, company.id)) ?? "personal";
+      const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, ceiling, resume });
+      if (decision.switchTo) await setActiveClaudeToken(secrets, company.id, decision.switchTo);
+      if (decision.pause) {
+        await companyService(db).update(company.id, { status: "paused", pauseReason: GOVERNOR_PAUSE_REASON, pausedAt: new Date() });
+      } else if (decision.resume) {
+        await companyService(db).update(company.id, { status: "active", pauseReason: null, pausedAt: null });
+      }
+      (snapshot.companies as Record<string, unknown>)[company.id] = { usage, active: decision.switchTo ?? active, decision };
+      if (Object.keys(decision).length) logger.info({ companyId: company.id, usage, active, decision }, "tvc usage governor acted");
+    } catch (err) {
+      logger.warn({ err, companyId: company.id }, "tvc usage governor tick failed");
+    }
+  }
+  await mkdir(path.dirname(STATE_FILE), { recursive: true }).then(() => writeFile(STATE_FILE, JSON.stringify(snapshot, null, 2)))
+    .catch((err) => logger.warn({ err }, "tvc usage governor could not write its state file"));
+}
+
+export function startUsageGovernor(db: Db): () => void {
+  if (process.env.TVC_USAGE_GOVERNOR === "off") return () => {};
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try { await runUsageGovernorTick(db); } finally { running = false; }
+  };
+  const first = setTimeout(() => void tick(), 60_000);
+  const timer = setInterval(() => void tick(), TICK_MS);
+  first.unref();
+  timer.unref();
+  return () => { clearTimeout(first); clearInterval(timer); };
+}
