@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# TVC owner switches.
+#   tvc company on|off|status   pause/resume the whole Paperclip company (agents, heartbeats, retries)
+#   tvc content on|off|status   Reelfarm engine + Brightwater autopilot + kaggle bridge + SD (LLM/GPU spend)
+#   tvc status                  both switches + Claude usage (from the governor's snapshot)
+# Content off never touches reelfarm-cron-publish, sites, the render gateway or Drive migration.
+# TVC_DRY_RUN=1 prints the actions instead of running them.
+set -euo pipefail
+API=${TVC_API:-http://127.0.0.1:3100/api}
+KEY_FILE=${TVC_BOARD_KEY_FILE:-$HOME/.tvc/board-key}
+COMPANY_FILE=${TVC_COMPANY_FILE:-$HOME/.tvc/company-id}
+USAGE_FILE=${TVC_USAGE_STATE:-$HOME/.tvc/claude-usage.json}
+UBUNTU_UNITS=(brightwater-driver.timer brightwater-driver-stop.timer reelfarm-kaggle-bridge.service)
+
+run() { if [ "${TVC_DRY_RUN:-}" = 1 ]; then echo "RUN: $*" >&2; else "$@"; fi; }
+company_id() { cat "$COMPANY_FILE"; }
+api() { # method path [json]
+  if [ "${TVC_DRY_RUN:-}" = 1 ]; then echo "API: $1 $2 ${3:-}" >&2; [ "$1" = GET ] && echo '{"status":"active","pauseReason":null}'; return 0; fi
+  curl -fsS -X "$1" "$API$2" -H "authorization: Bearer $(cat "$KEY_FILE")" -H 'content-type: application/json' ${3:+--data "$3"}
+}
+ubuntu_user() { run sudo -n -u ubuntu env XDG_RUNTIME_DIR=/run/user/"$(id -u ubuntu)" systemctl --user "$@"; }
+
+company() {
+  case "${1:-status}" in
+    on)  api PATCH "/companies/$(company_id)" '{"status":"active"}' >/dev/null; echo "company: on" ;;
+    off) api PATCH "/companies/$(company_id)" '{"status":"paused"}' >/dev/null; echo "company: off" ;;
+    status) api GET "/companies/$(company_id)" | python3 -c 'import json,sys
+c=json.loads(sys.stdin.read().splitlines()[-1]); r=c.get("pauseReason")
+print("company:", "on" if c.get("status")=="active" else "off (%s)" % ({"system":"usage ceiling","manual":"owner"}.get(r, r or "paused")))' ;;
+    *) echo "usage: tvc company on|off|status" >&2; return 2 ;;
+  esac
+}
+
+content() {
+  case "${1:-status}" in
+    off)
+      run sudo -n /usr/bin/systemctl stop reelfarm-engine.service
+      ubuntu_user disable --now "${UBUNTU_UNITS[@]}"
+      run docker stop reelfarm-sd >/dev/null
+      echo "content: off" ;;
+    on)
+      run sudo -n /usr/bin/systemctl start reelfarm-engine.service
+      ubuntu_user enable --now "${UBUNTU_UNITS[@]}"
+      run docker start reelfarm-sd >/dev/null
+      echo "content: on" ;;
+    status)
+      local on=0 total=0 s
+      s=$(systemctl is-active reelfarm-engine.service 2>/dev/null || true); total=$((total+1)); [ "$s" = active ] && on=$((on+1))
+      for u in "${UBUNTU_UNITS[@]}"; do
+        s=$(sudo -n -u ubuntu env XDG_RUNTIME_DIR=/run/user/"$(id -u ubuntu)" systemctl --user is-active "$u" 2>/dev/null || true)
+        total=$((total+1)); [ "$s" = active ] && on=$((on+1))
+      done
+      s=$(docker inspect -f '{{.State.Running}}' reelfarm-sd 2>/dev/null || true); total=$((total+1)); [ "$s" = true ] && on=$((on+1))
+      echo "content: $([ $on = $total ] && echo on || { [ $on = 0 ] && echo off || echo "partial ($on/$total running)"; })" ;;
+    *) echo "usage: tvc content on|off|status" >&2; return 2 ;;
+  esac
+}
+
+usage() {
+  [ -f "$USAGE_FILE" ] || { echo "claude usage: no snapshot yet"; return 0; }
+  python3 - "$USAGE_FILE" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1]))
+for cid, c in s.get("companies", {}).items():
+    for acct, u in c["usage"].items():
+        pct = lambda v: "?" if v is None else f"{round(v*100)}%"
+        mark = " (active)" if acct == c["active"] else ""
+        print(f"claude {acct}{mark}: 5h {pct(u['h5'])}, 7d {pct(u['d7'])}")
+print(f"as of {s['at']}, ceiling {round(s['ceiling']*100)}%")
+PY
+}
+
+case "${1:-status}" in
+  company) shift; company "$@" ;;
+  content) shift; content "$@" ;;
+  status) company status; content status; usage ;;
+  *) echo "usage: tvc company|content on|off|status, or tvc status" >&2; exit 2 ;;
+esac
