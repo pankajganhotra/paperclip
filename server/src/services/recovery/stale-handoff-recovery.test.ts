@@ -6,7 +6,7 @@ const ago = (min: number) => new Date(now.getTime() - min * 60_000);
 const policy = staleHandoffPolicy({});
 const base: StaleHandoffCandidate = {
   status: "in_progress", updatedAt: ago(45), monitorNextCheckAt: null, hasLiveRun: false, assigneeInvokable: true,
-  blockerStatuses: [], wakesSinceUpdate: 0, lastWakeAt: null, escalatedSinceUpdate: false, escalationAgentId: "atlas",
+  blockerStatuses: [], wakesSinceUpdate: 0, lastWakeAt: null, escalatedSinceUpdate: false, escalationAgentId: "atlas", companyActive: true,
 };
 const plan = (over: Partial<StaleHandoffCandidate>, p = policy) => planStaleHandoff({ ...base, ...over }, p, now);
 
@@ -19,6 +19,14 @@ describe("policy", () => {
   });
   it("does nothing when switched off", () => {
     expect(plan({}, { ...policy, enabled: false })).toEqual({ kind: "skip", reason: "disabled" });
+  });
+});
+
+describe("company paused (owner Off or usage governor)", () => {
+  it("never wakes, unblocks or escalates while the company is not active", () => {
+    expect(plan({ companyActive: false })).toEqual({ kind: "skip", reason: "company_inactive" });
+    expect(plan({ companyActive: false, status: "blocked", blockerStatuses: ["done"] })).toEqual({ kind: "skip", reason: "company_inactive" });
+    expect(plan({ companyActive: false, wakesSinceUpdate: 2, lastWakeAt: ago(35) })).toEqual({ kind: "skip", reason: "company_inactive" });
   });
 });
 

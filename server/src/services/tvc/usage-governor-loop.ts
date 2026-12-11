@@ -2,7 +2,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { companies, type Db } from "@paperclipai/db";
 import { logger } from "../../middleware/logger.js";
 import { companyService } from "../companies.js";
@@ -36,7 +36,13 @@ export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Pr
       const active = (await getActiveClaudeAccount(secrets, company.id)) ?? "personal";
       const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, ceiling, resume });
       if (decision.switchTo) await setActiveClaudeToken(secrets, company.id, decision.switchTo);
-      if (decision.pause) {
+      // The probes take seconds: if the owner pressed Off/On meanwhile, their choice wins over this tick.
+      const [current] = decision.pause || decision.resume
+        ? await db.select({ status: companies.status, pauseReason: companies.pauseReason }).from(companies).where(eq(companies.id, company.id))
+        : [company];
+      if (current?.status !== company.status || current?.pauseReason !== company.pauseReason) {
+        logger.info({ companyId: company.id }, "tvc usage governor skipped: company state changed during the tick");
+      } else if (decision.pause) {
         await companyService(db).update(company.id, { status: "paused", pauseReason: GOVERNOR_PAUSE_REASON, pausedAt: new Date() });
       } else if (decision.resume) {
         await companyService(db).update(company.id, { status: "active", pauseReason: null, pausedAt: null });

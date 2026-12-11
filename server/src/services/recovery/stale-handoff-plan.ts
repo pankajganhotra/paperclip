@@ -33,6 +33,8 @@ export interface StaleHandoffCandidate {
   lastWakeAt: Date | null;
   escalatedSinceUpdate: boolean;
   escalationAgentId: string | null;
+  /** False while the company is paused (owner Off or usage governor): do nothing, wakes would be refused. */
+  companyActive: boolean;
 }
 
 export type StaleHandoffAction =
@@ -44,6 +46,7 @@ export type StaleHandoffAction =
 export function planStaleHandoff(c: StaleHandoffCandidate, policy: StaleHandoffPolicy, now: Date): StaleHandoffAction {
   const skip = (reason: string): StaleHandoffAction => ({ kind: "skip", reason });
   if (!policy.enabled) return skip("disabled");
+  if (!c.companyActive) return skip("company_inactive");
   if (c.hasLiveRun) return skip("live_run");
   if (c.monitorNextCheckAt && c.monitorNextCheckAt.getTime() > now.getTime()) return skip("monitor_pending");
   if (!c.assigneeInvokable) return skip("assignee_not_invokable");

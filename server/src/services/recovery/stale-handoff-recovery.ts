@@ -8,7 +8,7 @@
  * Switches: PAPERCLIP_STALE_HANDOFF_ENABLED=false (off), PAPERCLIP_STALE_HANDOFF_MINUTES (30), PAPERCLIP_STALE_HANDOFF_MAX_WAKES (2).
  */
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { agents, agentWakeupRequests, heartbeatRuns, issueRelations, issues, type Db } from "@paperclipai/db";
+import { agents, agentWakeupRequests, companies, heartbeatRuns, issueRelations, issues, type Db } from "@paperclipai/db";
 import { evaluateAgentInvokability } from "../agent-invokability.js";
 import { logActivity } from "../activity-log.js";
 import { staleHandoffPolicy, planStaleHandoff, staleHandoffChainState, type StaleHandoffPolicy } from "./stale-handoff-plan.js";
@@ -66,6 +66,8 @@ export async function sweepStaleHandoffs(
   const companyIds = [...new Set(rows.map(r => r.companyId))];
   const agentRows = await db.select({ id: agents.id, companyId: agents.companyId, name: agents.name,
     reportsTo: agents.reportsTo, status: agents.status }).from(agents).where(inArray(agents.companyId, companyIds));
+  const activeCompanies = new Set((await db.select({ id: companies.id, status: companies.status }).from(companies)
+    .where(inArray(companies.id, companyIds))).filter(c => c.status === "active").map(c => c.id));
 
   for (const row of rows) {
     result.checked += 1;
@@ -106,6 +108,7 @@ export async function sweepStaleHandoffs(
         blockerStatuses: blockers.map(b => b.status),
         ...chain,
         escalationAgentId,
+        companyActive: activeCompanies.has(row.companyId),
       }, policy, now);
       if (action.kind === "skip") continue;
 
@@ -123,12 +126,12 @@ export async function sweepStaleHandoffs(
         await wake(row.assigneeAgentId!, STALE_HANDOFF_WAKE_REASON, `unblock:${stamp}`, 1);
         result.unblocked += 1;
       } else if (action.kind === "wake") {
-        await deps.addSystemComment(row.id, `No progress on ${ref} for over ${Math.round(policy.staleMs / 60_000)} min and no run is active. Waking the assignee (${action.attempt} of ${policy.maxWakes}).`);
-        await wake(row.assigneeAgentId!, STALE_HANDOFF_WAKE_REASON, `${stamp}:${action.attempt}`, action.attempt);
+        if (!(await wake(row.assigneeAgentId!, STALE_HANDOFF_WAKE_REASON, `${stamp}:${action.attempt}`, action.attempt))) continue;
+        await deps.addSystemComment(row.id, `No progress on ${ref} for over ${Math.round(policy.staleMs / 60_000)} min and no run is active. Woke the assignee (${action.attempt} of ${policy.maxWakes}).`);
         result.woken += 1;
       } else {
+        if (!(await wake(action.agentId, STALE_HANDOFF_ESCALATION_WAKE_REASON, String(stamp), policy.maxWakes))) continue;
         await deps.addSystemComment(row.id, `${ref} is still stuck after ${policy.maxWakes} wake${policy.maxWakes === 1 ? "" : "s"} of its assignee. Escalating to ${escalationTarget?.name ?? "its manager"}: please find who must act and unblock or reassign it.`);
-        await wake(action.agentId, STALE_HANDOFF_ESCALATION_WAKE_REASON, String(stamp), policy.maxWakes);
         result.escalated += 1;
       }
       await logActivity(db, { companyId: row.companyId, actorType: "system", actorId: "stale-handoff-recovery",
