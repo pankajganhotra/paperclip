@@ -81,8 +81,7 @@ import type { Db } from "@paperclipai/db";
 import type { ChatChannelService } from "../services/chat-channels.js";
 import { ANTIGRAVITY_SWARM_COMMAND, ANTIGRAVITY_SWARM_UNAVAILABLE, antigravitySwarmCommentRefusal, antigravitySwarmRequestFromComment, antigravitySwarmRequestRefusal, recordAntigravitySwarmRequest, withAntigravitySwarmMarkers } from "../services/antigravity-swarm.js";
 import {
-  createMentionWakeLimiter,
-  extractMentionedAgentIds,
+  planMentionWakes,
   resolveMaxAgentMentionWakesPerIssueHour,
 } from "../services/issue-mention-wake.js";
 import {
@@ -3775,10 +3774,11 @@ export function issueRoutes(
   const heartbeat = heartbeatService(db, {
     pluginWorkerManager: opts.pluginWorkerManager,
   });
-  const mentionWakeLimiter = createMentionWakeLimiter({
-    maxPerHour: resolveMaxAgentMentionWakesPerIssueHour(),
-  });
-  // TVC fork patch 3 (TVCA-561): wake every agent @mentioned in a comment, assignee or not.
+  // TVC (TVCA-561+): an @mention wakes any agent onto the issue (assignee unchanged), capped per
+  // mentioned agent per issue per hour for agent-authored mentions; a tripped guard posts one notice.
+  const recentMentionWakes = new Map<string, { agentId: string; at: Date }[]>();
+  const mentionGuardNotices = new Map<string, number>();
+  const maxMentionWakesPerHour = resolveMaxAgentMentionWakesPerIssueHour();
   const listMentionWakeTargets = async (input: {
     companyId: string;
     issueId: string;
@@ -3791,17 +3791,21 @@ export function issueRoutes(
       .select({ id: agents.id, name: agents.name })
       .from(agents)
       .where(and(eq(agents.companyId, input.companyId), sql`${agents.status} <> 'terminated'`));
-    const mentioned = extractMentionedAgentIds({
-      body: input.body,
-      agents: companyAgents,
-      authorAgentId: input.authorAgentId,
-    }).filter((agentId) => agentId !== input.skipAgentId);
-    if (mentioned.length === 0) return [];
-    if (!mentionWakeLimiter.tryAcquire(input.issueId, input.authorAgentId !== null)) {
-      logger.warn({ issueId: input.issueId }, "mention wake cap reached for issue; skipping agent mention wakes");
-      return [];
+    const now = new Date();
+    const recent = (recentMentionWakes.get(input.issueId) ?? []).filter((w) => now.getTime() - w.at.getTime() < 3_600_000);
+    const plan = planMentionWakes({ ...input, agents: companyAgents, recentWakes: recent, now, maxPerHour: maxMentionWakesPerHour });
+    recentMentionWakes.set(input.issueId, [...recent, ...plan.wake.map((agentId) => ({ agentId, at: now }))]);
+    for (const agentId of plan.guardTripped) {
+      const key = `${input.issueId}:${agentId}`;
+      if (now.getTime() - (mentionGuardNotices.get(key) ?? 0) < 3_600_000) continue;
+      mentionGuardNotices.set(key, now.getTime());
+      const name = companyAgents.find((a) => a.id === agentId)?.name ?? "that agent";
+      logger.warn({ issueId: input.issueId, agentId }, "mention wake loop guard tripped");
+      await svc.addComment(input.issueId,
+        `Mention loop guard: @${name} was already woken ${maxMentionWakesPerHour} times on this task in the last hour by agent mentions, so further agent mentions of it are ignored for now. Owner mentions still wake it.`,
+        {}, { authorType: "system" }).catch((err) => logger.warn({ err }, "mention guard notice failed"));
     }
-    return mentioned;
+    return plan.wake;
   };
   const mentionWakeRequest = (input: {
     issueId: string;

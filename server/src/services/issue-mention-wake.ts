@@ -7,12 +7,12 @@ export interface MentionableAgent {
   name: string;
 }
 
-const DEFAULT_MAX_AGENT_MENTION_WAKES_PER_ISSUE_HOUR = 6;
+export const MENTION_WAKES_PER_ISSUE_PER_HOUR = 4;
 const HOUR_MS = 60 * 60 * 1000;
 
 export function resolveMaxAgentMentionWakesPerIssueHour(env: NodeJS.ProcessEnv = process.env): number {
   const raw = Number(env.PAPERCLIP_MENTION_WAKE_MAX_PER_ISSUE_HOUR);
-  return Number.isInteger(raw) && raw >= 0 ? raw : DEFAULT_MAX_AGENT_MENTION_WAKES_PER_ISSUE_HOUR;
+  return Number.isInteger(raw) && raw >= 0 ? raw : MENTION_WAKES_PER_ISSUE_PER_HOUR;
 }
 
 /** Drops fenced code, inline code and quoted lines, which never count as mentions. */
@@ -57,22 +57,32 @@ export function extractMentionedAgentIds(input: {
   return ids;
 }
 
-/** Caps agent-authored mention wakes per issue per hour so agents cannot ping-pong forever. */
-export function createMentionWakeLimiter(opts: { maxPerHour: number; now?: () => number }) {
-  const now = opts.now ?? Date.now;
-  const hits = new Map<string, number[]>();
-  return {
-    tryAcquire(issueId: string, authorIsAgent: boolean): boolean {
-      if (!authorIsAgent) return true;
-      const t = now();
-      const recent = (hits.get(issueId) ?? []).filter((at) => t - at < HOUR_MS);
-      if (recent.length >= opts.maxPerHour) {
-        hits.set(issueId, recent);
-        return false;
-      }
-      recent.push(t);
-      hits.set(issueId, recent);
-      return true;
-    },
-  };
+
+/**
+ * Who to wake for a comment's mentions. Any mentioned agent is woken onto the issue (it need not be
+ * the assignee; the assignee is skipped because the comment already wakes it). An agent never wakes
+ * itself. Agent-authored mentions are capped per mentioned agent per issue per hour; the owner's are not.
+ * `recentWakes` are this issue's mention wakes.
+ */
+export function planMentionWakes(input: {
+  issueId: string;
+  authorAgentId: string | null;
+  body: string;
+  agents: MentionableAgent[];
+  recentWakes: { agentId: string; at: Date }[];
+  now: Date;
+  skipAgentId?: string | null;
+  maxPerHour?: number;
+}): { wake: string[]; guardTripped: string[] } {
+  const max = input.maxPerHour ?? MENTION_WAKES_PER_ISSUE_PER_HOUR;
+  const since = input.now.getTime() - HOUR_MS;
+  const wake: string[] = [];
+  const guardTripped: string[] = [];
+  for (const agentId of extractMentionedAgentIds(input)) {
+    if (agentId === input.skipAgentId) continue;
+    const recent = input.recentWakes.filter((w) => w.agentId === agentId && w.at.getTime() > since).length;
+    if (input.authorAgentId !== null && recent >= max) guardTripped.push(agentId);
+    else wake.push(agentId);
+  }
+  return { wake, guardTripped };
 }

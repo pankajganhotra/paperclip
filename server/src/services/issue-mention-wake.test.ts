@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   commentMentionsAgent,
-  createMentionWakeLimiter,
   extractMentionedAgentIds,
+  planMentionWakes,
 } from "./issue-mention-wake.js";
 
 const ATLAS = { id: "11111111-1111-4111-8111-111111111111", name: "Atlas" };
@@ -42,15 +42,36 @@ describe("issue mention wake", () => {
     expect(commentMentionsAgent("`@Bolt`", BOLT)).toBe(false);
   });
 
-  it("caps agent-authored wakes per issue per hour, never humans", () => {
-    let t = 0;
-    const limiter = createMentionWakeLimiter({ maxPerHour: 2, now: () => t });
-    expect(limiter.tryAcquire("i1", true)).toBe(true);
-    expect(limiter.tryAcquire("i1", true)).toBe(true);
-    expect(limiter.tryAcquire("i1", true)).toBe(false);
-    expect(limiter.tryAcquire("i1", false)).toBe(true);
-    expect(limiter.tryAcquire("i2", true)).toBe(true);
-    t = 61 * 60 * 1000;
-    expect(limiter.tryAcquire("i1", true)).toBe(true);
+});
+
+describe("planMentionWakes", () => {
+  const cto = { id: "11111111-1111-4111-8111-111111111111", name: "CTO" };
+  const eng = { id: "22222222-2222-4222-8222-222222222222", name: "Engineer" };
+  const agents = [cto, eng];
+  const now = new Date("2026-12-11T12:00:00Z");
+  const plan = (body: string, over: Partial<Parameters<typeof planMentionWakes>[0]> = {}) =>
+    planMentionWakes({ issueId: "i1", authorAgentId: eng.id, body, agents, recentWakes: [], now, skipAgentId: eng.id, ...over });
+
+  it("wakes a non-assignee", () => {
+    expect(plan("@CTO please review")).toEqual({ wake: [cto.id], guardTripped: [] });
+  });
+  it("resolves plain and structured handle forms", () => {
+    expect(plan(`@[CTO](agent://${cto.id}) look`).wake).toEqual([cto.id]);
+  });
+  it("is case-insensitive and punctuation-safe", () => {
+    expect(plan("thanks @cto, merging").wake).toEqual([cto.id]);
+  });
+  it("never wakes the author", () => {
+    expect(plan("@CTO note to self", { authorAgentId: cto.id, skipAgentId: eng.id }).wake).toEqual([]);
+  });
+  it("trips the loop guard after 4 wakes of the same agent on this issue in the last hour", () => {
+    const recentWakes = [1, 2, 3, 4].map((m) => ({ agentId: cto.id, at: new Date(now.getTime() - m * 60_000) }));
+    expect(plan("@CTO again", { recentWakes })).toEqual({ wake: [], guardTripped: [cto.id] });
+    const old = recentWakes.map((w) => ({ ...w, at: new Date(w.at.getTime() - 3_600_000) }));
+    expect(plan("@CTO again", { recentWakes: old }).wake).toEqual([cto.id]);
+  });
+  it("never caps the owner's mentions", () => {
+    const recentWakes = [1, 2, 3, 4, 5].map((m) => ({ agentId: cto.id, at: new Date(now.getTime() - m * 60_000) }));
+    expect(plan("@CTO from the owner", { authorAgentId: null, recentWakes }).wake).toEqual([cto.id]);
   });
 });
