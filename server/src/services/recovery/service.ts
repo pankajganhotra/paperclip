@@ -5116,6 +5116,11 @@ export function recoveryService(
         result.skipped += 1;
         continue;
       }
+      // TVC: an owner Off or a usage-governor pause stops everyone for a while; blocking the work would strand it after resume.
+      if (agent?.companyId === issue.companyId && agent.lifecycleHolds.includes("company_paused")) {
+        result.skipped += 1;
+        continue;
+      }
       // A person paused this agent (or stopped its run) on purpose. Escalating its
       // assigned work to `blocked` while the pause lasts fights that decision and
       // strands the issue after resume; leave it for the resumed agent.
