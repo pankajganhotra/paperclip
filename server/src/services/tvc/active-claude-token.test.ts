@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getActiveClaudeAccount, setActiveClaudeToken, type ClaudeTokenSecrets } from "./active-claude-token.js";
+import { getActiveClaudeAccount, parseClaudeAccount, setActiveClaudeToken, type ClaudeTokenSecrets } from "./active-claude-token.js";
 
 function fakeSecrets() {
   const rows = new Map<string, { id: string; name: string; description: string | null; versions: string[] }>();
@@ -39,5 +39,13 @@ describe("active Claude token", () => {
     expect(await getActiveClaudeAccount(secrets, "c1")).toBeNull();
     rows.delete("CLAUDE_TOKEN_TEAM");
     await expect(setActiveClaudeToken(secrets, "c1", "team")).rejects.toThrow("CLAUDE_TOKEN_TEAM is missing");
+  });
+});
+
+describe("parseClaudeAccount", () => {
+  it("accepts only the two account names", () => {
+    expect(parseClaudeAccount("personal")).toBe("personal");
+    expect(parseClaudeAccount("team")).toBe("team");
+    for (const bad of ["", "Team", "auto", "personal ", null, undefined, 1, {}]) expect(parseClaudeAccount(bad)).toBeNull();
   });
 });

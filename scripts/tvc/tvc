@@ -2,6 +2,7 @@
 # TVC owner switches.
 #   tvc company on|off|status   pause/resume the whole Paperclip company (agents, heartbeats, retries)
 #   tvc content on|off|status   Reelfarm engine + Brightwater autopilot + kaggle bridge + SD (LLM/GPU spend)
+#   tvc account personal|team|status   which Claude account the agents use (the governor still leaves one at the ceiling)
 #   tvc status                  both switches + Claude usage (from the governor's snapshot)
 # Content off never touches reelfarm-cron-publish, sites, the render gateway or Drive migration.
 # TVC_DRY_RUN=1 prints the actions instead of running them.
@@ -56,6 +57,14 @@ content() {
   esac
 }
 
+account() {
+  case "${1:-status}" in
+    personal|team) api PUT "/companies/$(company_id)/tvc/claude-account" "{\"account\":\"$1\"}" >/dev/null; echo "account: $1" ;;
+    status) api GET "/companies/$(company_id)/tvc/claude-account" | python3 -c 'import json,sys; print("account:", json.load(sys.stdin)["active"])' ;;
+    *) echo "usage: tvc account personal|team|status" >&2; return 2 ;;
+  esac
+}
+
 usage() {
   [ -f "$USAGE_FILE" ] || { echo "claude usage: no snapshot yet"; return 0; }
   python3 - "$USAGE_FILE" <<'PY'
@@ -73,6 +82,7 @@ PY
 case "${1:-status}" in
   company) shift; company "$@" ;;
   content) shift; content "$@" ;;
+  account) shift; account "$@" ;;
   status) company status; content status; usage ;;
-  *) echo "usage: tvc company|content on|off|status, or tvc status" >&2; exit 2 ;;
+  *) echo "usage: tvc company|content on|off|status, tvc account personal|team|status, or tvc status" >&2; exit 2 ;;
 esac

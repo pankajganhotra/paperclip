@@ -3,7 +3,7 @@ import { usePluginAction, usePluginData } from "@paperclipai/plugin-sdk/ui";
 
 type Usage = { h5: number | null; d7: number | null };
 type Snapshot = { at: string; ceiling: number; companies: Record<string, { usage: Record<string, Usage>; active: string }> };
-type Status = { company: string; content: string; usage: Snapshot | null };
+type Status = { company: string; content: string; account: string; usage: Snapshot | null };
 
 function Bar({ name, v, ceiling }: { name: string; v: number | null; ceiling: number }) {
   const pct = Math.round((v ?? 0) * 100);
@@ -71,10 +71,17 @@ export function SwitchesPanel() {
         <Switch label="Company" line={data.company} target="company" busy={busy} onSet={onSet} />
         <Switch label="Content" line={data.content} target="content" busy={busy} onSet={onSet} />
       </>}
+      {data && <div style={{ fontSize: 11, opacity: 0.8 }}>Claude account for agents</div>}
       {companies.slice(0, 1).map((c) => Object.entries(c.usage).map(([acct, u]) => (
         <div key={acct} style={{ display: "grid", gap: 3, padding: 6, borderRadius: 6,
-          border: `1px solid ${acct === c.active ? "#2563eb" : "rgba(127,127,127,.3)"}` }}>
-          <span style={{ textTransform: "capitalize", fontWeight: 600 }}>{acct}{acct === c.active ? " · active" : ""}</span>
+          border: `1px solid ${acct === data?.account ? "#2563eb" : "rgba(127,127,127,.3)"}` }}>
+          <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ textTransform: "capitalize", fontWeight: 600 }}>{acct}{acct === data?.account ? " · in use" : ""}</span>
+            {acct !== data?.account && <button type="button" disabled={!!busy} onClick={() => onSet("account", acct)}
+              style={{ fontSize: 11, padding: "2px 10px", borderRadius: 4, cursor: "pointer", color: "inherit",
+                border: "1px solid rgba(127,127,127,.4)", background: "transparent" }}>
+              {busy === `account:${acct}` ? "…" : "Use"}</button>}
+          </span>
           <Bar name="5h" v={u.h5} ceiling={data!.usage!.ceiling} />
           <Bar name="7d" v={u.d7} ceiling={data!.usage!.ceiling} />
         </div>

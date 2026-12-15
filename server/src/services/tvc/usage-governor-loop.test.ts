@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
+// Must run before usage-governor-loop.js is imported: it reads TVC_USAGE_STATE once, at load.
+vi.hoisted(() => { process.env.TVC_USAGE_STATE = "/tmp/tvc-gov-test.json"; });
+
 const update = vi.fn(async () => ({}));
 vi.mock("../companies.js", () => ({ companyService: () => ({ update }) }));
 vi.mock("../secrets.js", () => ({

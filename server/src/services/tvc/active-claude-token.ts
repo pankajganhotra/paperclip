@@ -43,3 +43,7 @@ export async function getActiveClaudeAccount(
   const match = ACTIVE_MARK.exec(active?.description?.trim() ?? "");
   return match ? (match[1] as ClaudeAccount) : null;
 }
+
+export function parseClaudeAccount(value: unknown): ClaudeAccount | null {
+  return value === "personal" || value === "team" ? value : null;
+}
