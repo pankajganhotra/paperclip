@@ -17,8 +17,8 @@ const STATE_FILE = process.env.TVC_USAGE_STATE ?? path.join(homedir(), ".tvc", "
 
 export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Promise<void> {
   const secrets = secretService(db);
-  const { ceiling, resume } = readGovernorThresholds();
-  const snapshot: Record<string, unknown> = { at: new Date().toISOString(), ceiling, resume, companies: {} };
+  const thresholds = readGovernorThresholds();
+  const snapshot: Record<string, unknown> = { at: new Date().toISOString(), thresholds, companies: {} };
   const rows = await db
     .select({ id: companies.id, status: companies.status, pauseReason: companies.pauseReason })
     .from(companies)
@@ -34,7 +34,7 @@ export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Pr
           : { h5: null, d7: null };
       }
       const active = (await getActiveClaudeAccount(secrets, company.id)) ?? "personal";
-      const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, ceiling, resume });
+      const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, thresholds });
       if (decision.switchTo) await setActiveClaudeToken(secrets, company.id, decision.switchTo);
       // The probes take seconds: if the owner pressed Off/On meanwhile, their choice wins over this tick.
       const [current] = decision.pause || decision.resume

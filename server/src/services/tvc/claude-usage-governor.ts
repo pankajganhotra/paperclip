@@ -13,46 +13,60 @@ export interface GovernorInput {
   companyStatus: string;
   /** companies.pause_reason; the governor only ever pauses with, and lifts, "system". */
   pauseReason: string | null;
-  ceiling: number;
-  resume: number;
+  thresholds: GovernorThresholds;
+}
+
+/** Weekly (7 d) is the main brake; the session (5 h) cap only stops a burst near the hard limit. */
+export interface GovernorThresholds {
+  weekly: { ceiling: number; resume: number };
+  session: { ceiling: number; resume: number };
 }
 
 export interface GovernorDecision { switchTo?: ClaudeAccount; pause?: true; resume?: true }
 
 export const GOVERNOR_PAUSE_REASON = "system";
 
-/** Highest known window, or null when nothing is known (an outage is never a limit). */
-export function accountLoad(u: AccountUsage): number | null {
-  const known = [u.h5, u.d7].filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+/** Usage relative to a limit per window (>= 1 means at it); null when nothing is known (an outage is never a limit). */
+export function accountLoad(u: AccountUsage, limit: { session: number; weekly: number }): number | null {
+  const known = [[u.h5, limit.session], [u.d7, limit.weekly]]
+    .filter((x): x is [number, number] => typeof x[0] === "number" && Number.isFinite(x[0]))
+    .map(([v, l]) => v / l);
   return known.length ? Math.max(...known) : null;
 }
 
 export function decide(input: GovernorInput): GovernorDecision {
+  const t = input.thresholds;
+  const ceiling = { session: t.session.ceiling, weekly: t.weekly.ceiling };
+  const resume = { session: t.session.resume, weekly: t.weekly.resume };
+  const paused = input.companyStatus === "paused";
   const loads = CLAUDE_ACCOUNTS
-    .map((account) => ({ account, load: accountLoad(input.usage[account]) }))
+    .map((account) => ({ account, load: accountLoad(input.usage[account], paused ? resume : ceiling) }))
     .filter((x): x is { account: ClaudeAccount; load: number } => x.load !== null)
     .sort((a, b) => a.load - b.load);
   const best = loads[0];
   if (!best) return {};
 
-  if (input.companyStatus === "paused") {
-    if (input.pauseReason !== GOVERNOR_PAUSE_REASON || best.load > input.resume) return {};
+  if (paused) {
+    if (input.pauseReason !== GOVERNOR_PAUSE_REASON || best.load > 1) return {};
     return best.account === input.active ? { resume: true } : { resume: true, switchTo: best.account };
   }
   if (input.companyStatus !== "active") return {};
 
-  if (loads.length === CLAUDE_ACCOUNTS.length && best.load >= input.ceiling) return { pause: true };
+  if (loads.length === CLAUDE_ACCOUNTS.length && best.load >= 1) return { pause: true };
   const activeLoad = loads.find((x) => x.account === input.active)?.load;
-  if (activeLoad !== undefined && activeLoad >= input.ceiling && best.account !== input.active && best.load < input.ceiling) {
+  if (activeLoad !== undefined && activeLoad >= 1 && best.account !== input.active && best.load < 1) {
     return { switchTo: best.account };
   }
   return {};
 }
 
-export function readGovernorThresholds(env: NodeJS.ProcessEnv = process.env): { ceiling: number; resume: number } {
+export function readGovernorThresholds(env: NodeJS.ProcessEnv = process.env): GovernorThresholds {
   const pct = (raw: string | undefined, fallback: number) => {
     const n = Number(raw);
     return Number.isFinite(n) && n > 0 && n <= 100 ? n / 100 : fallback;
   };
-  return { ceiling: pct(env.TVC_USAGE_CEILING, 0.7), resume: pct(env.TVC_USAGE_RESUME, 0.5) };
+  return {
+    weekly: { ceiling: pct(env.TVC_USAGE_WEEKLY_CEILING, 0.7), resume: pct(env.TVC_USAGE_WEEKLY_RESUME, 0.65) },
+    session: { ceiling: pct(env.TVC_USAGE_SESSION_CEILING, 0.9), resume: pct(env.TVC_USAGE_SESSION_RESUME, 0.6) },
+  };
 }
