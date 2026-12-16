@@ -1160,4 +1160,33 @@ describe.skipIf(!runControlPostgresSupport.supported)("heartbeat run-control dat
     expect(wakes.map(wake => persisted.find(row => row.id === wake.id)?.status)).toEqual(["cancelled", "cancelled", "claimed", "queued", "queued"]);
   });
 
+
+  it("proves a cancelled native run stopped from its launch identity when a finalizer cleared the process fields", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const { hostname } = await import("node:os");
+    const deadPid = spawnSync("true").pid!;
+    const { company, agent } = await fixture();
+    const stuckRun = async (host: string) => {
+      const runId = randomUUID();
+      await db.insert(heartbeatRuns).values({ id: runId, companyId: company.id, agentId: agent.id, runtimeMode: "native",
+        status: "cancelled", startedAt: new Date(), finishedAt: new Date(), nextEventSeq: 3 });
+      await db.insert(heartbeatRunEvents).values([
+        { companyId: company.id, runId, agentId: agent.id, seq: 1, eventType: "native.process_start_requested",
+          stream: "system", level: "info", message: "requested", payload: { hostname: host } },
+        { companyId: company.id, runId, agentId: agent.id, seq: 2, eventType: "native.process_identity_recorded",
+          stream: "system", level: "info", message: "identity", payload: { hostname: host, targetKind: "local",
+            processPid: deadPid, processGroupId: deadPid, processStartedAt: new Date(Date.now() - 60_000).toISOString() } },
+      ]);
+      return runId;
+    };
+    const elsewhere = await stuckRun("another-host");
+    expect(await agentExecutionStopBlocker(db, [agent.id])).toBe("native_stop_unproven");
+    await db.delete(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, elsewhere));
+    await db.delete(heartbeatRuns).where(eq(heartbeatRuns.id, elsewhere));
+    const runId = await stuckRun(hostname());
+    expect(await agentExecutionStopBlocker(db, [agent.id])).toBeNull();
+    const events = await db.select().from(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, runId));
+    expect(events.map(event => event.eventType)).toContain("native.local_process_stopped");
+  });
+
 });

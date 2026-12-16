@@ -75,7 +75,24 @@ for cid, c in s.get("companies", {}).items():
         pct = lambda v: "?" if v is None else f"{round(v*100)}%"
         mark = " (active)" if acct == c["active"] else ""
         print(f"claude {acct}{mark}: 5h {pct(u['h5'])}, 7d {pct(u['d7'])}")
-print(f"as of {s['at']}, ceiling {round(s['ceiling']*100)}%")
+t=s.get('thresholds') or {}
+print(f"as of {s['at']}, caps: weekly {round(t['weekly']['ceiling']*100)}% (resume {round(t['weekly']['resume']*100)}%), session {round(t['session']['ceiling']*100)}% (resume {round(t['session']['resume']*100)}%)" if t else f"as of {s['at']}")
+PY
+}
+
+stuck() { # agents held >30 min in a lifecycle transition; General's setup hold is intentional
+  [ "${TVC_DRY_RUN:-}" = 1 ] && return 0
+  python3 - "$(api GET "/companies/$(company_id)/agents")" <<'PY'
+import json, sys, datetime as dt
+a = json.loads(sys.argv[1]); a = a.get("items", a) if isinstance(a, dict) else a
+now = dt.datetime.now(dt.timezone.utc)
+for x in a:
+    st = x.get("lifecycleState")
+    if st not in ("pausing", "resuming", "preparing", "verifying", "terminating", "cleaning_up") or "setup" in (x.get("lifecycleHolds") or []):
+        continue
+    since = (st == "pausing" and x.get("pausedAt")) or x["updatedAt"]
+    if now - dt.datetime.fromisoformat(since.replace("Z", "+00:00")) > dt.timedelta(minutes=30):
+        print(f"STUCK agent: {x['name']} in '{st}' since {since[:16]}Z (pendingReason in agents.lifecycle_operation)")
 PY
 }
 
@@ -83,6 +100,6 @@ case "${1:-status}" in
   company) shift; company "$@" ;;
   content) shift; content "$@" ;;
   account) shift; account "$@" ;;
-  status) company status; content status; usage ;;
+  status) company status; content status; usage; stuck ;;
   *) echo "usage: tvc company|content on|off|status, tvc account personal|team|status, or tvc status" >&2; exit 2 ;;
 esac

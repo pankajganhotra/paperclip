@@ -19,3 +19,4 @@ matching prebuilt Runner from npm, so the tag must be a published release).
 Build notes: `@paperclipai/tailscale-https-broker` is skipped (needs a C compiler; unused here).
 
 Known upstream test status at the base tag on the VM: see `docs/tvc/BASELINE.md`.
+- 2026-12-16: agent stop check rebuilds a missing `native.local_process_stopped` from the run's own launch identity when that exact process is provably gone (Engineer was stuck in `pausing` / `native_stop_unproven` after status-decision-committer `release_run_resources` cleared the pid without the receipt). `tvc status` prints agents held over 30 min in a lifecycle transition.

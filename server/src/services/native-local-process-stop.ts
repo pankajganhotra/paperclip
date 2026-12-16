@@ -76,6 +76,29 @@ export async function recordNativeLocalProcessStop(db: Db, run: Pick<typeof hear
   return true;
 }
 
+/** tvc: a finalizer (status-decision-committer release_run_resources) can clear the process
+ * fields without writing the stop, leaving the agent stuck in pausing with native_stop_unproven.
+ * Rebuild the receipt from the run's own launch identity once that exact process is provably gone. */
+export async function recordStopFromProcessIdentity(db: Db, run: Pick<typeof heartbeatRuns.$inferSelect,
+  "id" | "companyId" | "agentId" | "processHostHash">) {
+  const [latest] = await db.select({ eventType: heartbeatRunEvents.eventType, payload: heartbeatRunEvents.payload })
+    .from(heartbeatRunEvents).where(and(
+      eq(heartbeatRunEvents.companyId, run.companyId), eq(heartbeatRunEvents.runId, run.id), isNull(heartbeatRunEvents.sourceEventId),
+      inArray(heartbeatRunEvents.eventType, [PROCESS_START_REQUESTED, PROCESS_IDENTITY_RECORDED, LOCAL_PROCESS_STOPPED]),
+    )).orderBy(desc(heartbeatRunEvents.seq)).limit(1);
+  const p = latest?.payload;
+  if (latest?.eventType !== PROCESS_IDENTITY_RECORDED || p?.targetKind !== "local" || p.hostname !== os.hostname()
+      || typeof p.processPid !== "number" || typeof p.processStartedAt !== "string") return false;
+  const processGroupId = typeof p.processGroupId === "number" ? p.processGroupId : null;
+  const proof = await proveOwnerGone({ kind: "local", scope: "native_local_process", generation: null, host: null,
+    processSpace: run.processHostHash ?? currentProcessSpaceHash(), bootId: null, pid: p.processPid,
+    processStartedAt: p.processStartedAt, processGroupId });
+  if (proof.verdict !== "gone") return false;
+  const pid = p.processPid, processStartedAt = p.processStartedAt;
+  await db.transaction(tx => appendLocalProcessStop(tx as unknown as Db, { ...run, processPid: pid, processGroupId, processStartedAt }));
+  return true;
+}
+
 async function appendLocalProcessStop(db: Db, run: { id: string; companyId: string; agentId: string;
   processPid: number | null; processGroupId: number | null; processStartedAt: string | null }) {
   await notifyDeliveryWork(db, DELIVERY_QUEUES.executionReplacement,
