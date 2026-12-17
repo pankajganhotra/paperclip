@@ -4,6 +4,8 @@ import { Router } from "express";
 import type { Db } from "@paperclipai/db";
 import { secretService } from "../services/secrets.js";
 import { getActiveClaudeAccount, parseClaudeAccount, setActiveClaudeToken } from "../services/tvc/active-claude-token.js";
+import { readFile } from "node:fs/promises";
+import { USAGE_FILE, recordAccountSwitch } from "../services/tvc/token-budget-loop.js";
 import { assertBoard, assertCompanyAccess } from "./authz.js";
 
 export function tvcClaudeAccountRoutes(db: Db) {
@@ -17,6 +19,19 @@ export function tvcClaudeAccountRoutes(db: Db) {
     res.json({ active: (await getActiveClaudeAccount(secrets, companyId)) ?? "personal" });
   });
 
+  // Token usage and budgets for this week (snapshot written every 5 min by the token budget loop).
+  router.get("/companies/:companyId/tvc/token-usage", async (req, res) => {
+    const companyId = req.params.companyId as string;
+    assertBoard(req);
+    assertCompanyAccess(req, companyId);
+    try {
+      const snap = JSON.parse(await readFile(USAGE_FILE(), "utf8"));
+      res.json({ at: snap.at, budgets: snap.budgets, ...(snap.companies?.[companyId] ?? {}) });
+    } catch {
+      res.status(404).json({ error: "no token usage snapshot yet" });
+    }
+  });
+
   router.put("/companies/:companyId/tvc/claude-account", async (req, res) => {
     const companyId = req.params.companyId as string;
     assertBoard(req);
@@ -27,6 +42,7 @@ export function tvcClaudeAccountRoutes(db: Db) {
       return;
     }
     await setActiveClaudeToken(secrets, companyId, account);
+    await recordAccountSwitch(account);
     res.json({ active: account });
   });
 

@@ -3,6 +3,7 @@
 #   tvc company on|off|status   pause/resume the whole Paperclip company (agents, heartbeats, retries)
 #   tvc content on|off|status   Reelfarm engine + Brightwater autopilot + kaggle bridge + SD (LLM/GPU spend)
 #   tvc account personal|team|status   which Claude account the agents use (the governor still leaves one at the ceiling)
+#   tvc tokens                  this week's tokens and API-equivalent $ per Claude account, top agents and tickets, budgets
 #   tvc status                  both switches + Claude usage (from the governor's snapshot)
 # Content off never touches reelfarm-cron-publish, sites, the render gateway or Drive migration.
 # TVC_DRY_RUN=1 prints the actions instead of running them.
@@ -11,6 +12,7 @@ API=${TVC_API:-http://127.0.0.1:3100/api}
 KEY_FILE=${TVC_BOARD_KEY_FILE:-$HOME/.tvc/board-key}
 COMPANY_FILE=${TVC_COMPANY_FILE:-$HOME/.tvc/company-id}
 USAGE_FILE=${TVC_USAGE_STATE:-$HOME/.tvc/claude-usage.json}
+TOKENS_FILE=${TVC_TOKEN_USAGE:-$HOME/.tvc/token-usage.json}
 UBUNTU_UNITS=(brightwater-driver.timer brightwater-driver-stop.timer reelfarm-kaggle-bridge.service)
 
 run() { if [ "${TVC_DRY_RUN:-}" = 1 ]; then echo "RUN: $*" >&2; else "$@"; fi; }
@@ -80,6 +82,27 @@ print(f"as of {s['at']}, caps: weekly {round(t['weekly']['ceiling']*100)}% (resu
 PY
 }
 
+tokens() { # weekly tokens by account, top agents and tickets, with budget use
+  [ -f "$TOKENS_FILE" ] || { echo "tokens: no snapshot yet"; return 0; }
+  python3 - "$TOKENS_FILE" "${1:-5}" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1])); top = int(sys.argv[2]); b = s.get("budgets", {}); d = b.get("defaults", {})
+m = lambda n: f"{n/1e6:.1f}M" if n >= 1e6 else f"{round(n/1e3)}k"
+for c in s.get("companies", {}).values():
+    r = c["report"]
+    print(f"tokens this week (since {r['weekStart'][:10]}, $ = API-equivalent list price):")
+    for acct, a in sorted(r["accounts"].items()):
+        print(f"  {acct}: {m(a['total'])} tokens, ${a['usd']:.2f}")
+    for title, key, lim in (("agents", "agents", lambda i, v: b.get("agents", {}).get(i, d.get("agent", 1))),
+                            ("tickets", "issues", lambda i, v: b.get("issues", {}).get(v["identifier"], d.get("issue", 1)))):
+        print(f"top {title}:")
+        for i, v in sorted(r[key].items(), key=lambda kv: -kv[1]["total"])[:top]:
+            l = lim(i, v); per = ", ".join(f"{k} {m(x['total'])}" for k, x in sorted(v["byAccount"].items()))
+            print(f"  {v.get('name') or v.get('identifier')}: {m(v['total'])} ({round(100*v['total']/l)}% of {m(l)}), ${v['usd']:.2f} [{per}]")
+print("as of", s["at"])
+PY
+}
+
 stuck() { # agents held >30 min in a lifecycle transition; General's setup hold is intentional
   [ "${TVC_DRY_RUN:-}" = 1 ] && return 0
   python3 - "$(api GET "/companies/$(company_id)/agents")" <<'PY'
@@ -100,6 +123,7 @@ case "${1:-status}" in
   company) shift; company "$@" ;;
   content) shift; content "$@" ;;
   account) shift; account "$@" ;;
-  status) company status; content status; usage; stuck ;;
-  *) echo "usage: tvc company|content on|off|status, tvc account personal|team|status, or tvc status" >&2; exit 2 ;;
+  tokens) shift; tokens "$@" ;;
+  status) company status; content status; usage; tokens 3; stuck ;;
+  *) echo "usage: tvc company|content on|off|status, tvc tokens, tvc account personal|team|status, or tvc status" >&2; exit 2 ;;
 esac
