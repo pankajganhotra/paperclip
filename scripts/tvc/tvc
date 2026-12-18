@@ -63,7 +63,8 @@ content() {
 
 account() {
   case "${1:-status}" in
-    personal|team) api PUT "/companies/$(company_id)/tvc/claude-account" "{\"account\":\"$1\"}" >/dev/null; echo "account: $1" ;;
+    # A manual pick overrides the caps too: the governor leaves it until that account hits its real limit.
+    personal|team) api PUT "/companies/$(company_id)/tvc/claude-account" "{\"account\":\"$1\"}" >/dev/null; date -u +%FT%TZ > "$OVERRIDE_FILE"; echo "account: $1 (owner override: caps won't move it)" ;;
     status) api GET "/companies/$(company_id)/tvc/claude-account" | python3 -c 'import json,sys; print("account:", json.load(sys.stdin)["active"])' ;;
     *) echo "usage: tvc account personal|team|status" >&2; return 2 ;;
   esac

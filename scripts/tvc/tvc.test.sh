@@ -12,6 +12,7 @@ check() { # name, output, expected substring, [forbidden substring]
 out=$(./tvc company off 2>&1); check "company off" "$out" 'API: PATCH /companies/c-123 {"status":"paused"}'
 out=$(./tvc company on 2>&1);  check "company on"  "$out" 'API: PATCH /companies/c-123 {"status":"active"}'
 [ -f "$TVC_USAGE_OVERRIDE" ] || { echo "FAIL company on: no override file"; fail=1; }
+rm -f "$TVC_USAGE_OVERRIDE"; out=$(./tvc account team 2>&1); [ -f "$TVC_USAGE_OVERRIDE" ] || { echo "FAIL account team: no override file"; fail=1; }
 out=$(./tvc company off 2>&1); [ ! -e "$TVC_USAGE_OVERRIDE" ] || { echo "FAIL company off: override file left"; fail=1; }
 out=$(./tvc company status 2>&1); check "company status" "$out" "company: on"
 out=$(./tvc content off 2>&1)
