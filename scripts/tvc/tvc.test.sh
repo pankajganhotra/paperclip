@@ -20,6 +20,14 @@ out=$(./tvc content on 2>&1)
 check "content on" "$out" "enable --now brightwater-driver.timer" reelfarm-cron-publish
 check "content on sd" "$out" "RUN: docker start reelfarm-sd"
 if ./tvc content bogus 2>/dev/null; then echo "FAIL bad subcommand accepted"; fail=1; fi
-rm -f "$TVC_COMPANY_FILE"
+tok=$(mktemp)
+cat > "$tok" <<'JSON'
+{"at":"t","budgets":{"defaults":{"agent":100000000,"issue":50000000},"agents":{},"issues":{}},"companies":{"c":{"report":{"weekStart":"2026-12-14T00:00:00Z","accounts":{"team":{"total":30000000,"usd":12.5}},"agents":{"a1":{"name":"Engineer","total":25000000,"usd":10,"byAccount":{"team":{"total":25000000,"usd":10}}}},"issues":{"i1":{"identifier":"TVC-60","total":5000000,"usd":2,"byAccount":{"team":{"total":5000000,"usd":2}}}}}}}}
+JSON
+out=$(TVC_TOKEN_USAGE=$tok ./tvc tokens 2>&1)
+check "tokens account" "$out" "team: 30.0M tokens, \$12.50"
+check "tokens agent" "$out" "Engineer: 25.0M (25% of 100.0M), \$10.00 [team 25.0M]"
+check "tokens ticket" "$out" "TVC-60: 5.0M (10% of 50.0M)"
+rm -f "$tok" "$TVC_COMPANY_FILE"
 [ $fail = 0 ] && echo "tvc.test.sh: all passed"
 exit $fail

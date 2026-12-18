@@ -9,6 +9,7 @@ import { companyService } from "../companies.js";
 import { secretService } from "../secrets.js";
 import { CLAUDE_ACCOUNT_SECRET, CLAUDE_ACTIVE_TOKEN, getActiveClaudeAccount, setActiveClaudeToken } from "./active-claude-token.js";
 import { CLAUDE_ACCOUNTS, GOVERNOR_PAUSE_REASON, decide, readGovernorThresholds, type AccountUsage, type ClaudeAccount } from "./claude-usage-governor.js";
+import { recordAccountSwitch } from "./token-budget-loop.js";
 import { probeClaudeUsage } from "./claude-usage-probe.js";
 
 const TICK_MS = 5 * 60_000;
@@ -35,7 +36,8 @@ export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Pr
       }
       const active = (await getActiveClaudeAccount(secrets, company.id)) ?? "personal";
       const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, thresholds });
-      if (decision.switchTo) await setActiveClaudeToken(secrets, company.id, decision.switchTo);
+      if (decision.switchTo) { await setActiveClaudeToken(secrets, company.id, decision.switchTo); await recordAccountSwitch(decision.switchTo); }
+      else await recordAccountSwitch(active); // seeds the history on first run
       // The probes take seconds: if the owner pressed Off/On meanwhile, their choice wins over this tick.
       const [current] = decision.pause || decision.resume
         ? await db.select({ status: companies.status, pauseReason: companies.pauseReason }).from(companies).where(eq(companies.id, company.id))

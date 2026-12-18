@@ -17,6 +17,7 @@ vi.mock("./active-claude-token.js", async (orig) => ({
   setActiveClaudeToken: vi.fn(async () => {}),
 }));
 
+vi.mock("./token-budget-loop.js", () => ({ recordAccountSwitch: vi.fn(async () => {}) }));
 import { runUsageGovernorTick } from "./usage-governor-loop.js";
 
 /** Fake db: each select(...).from(...).where(...) resolves to the next queued result. */
