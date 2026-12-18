@@ -14,6 +14,8 @@ export interface GovernorInput {
   /** companies.pause_reason; the governor only ever pauses with, and lifts, "system". */
   pauseReason: string | null;
   thresholds: GovernorThresholds;
+  /** Owner switched the company On by hand (`tvc company on`): the caps never pause it, they only pick the account. */
+  ownerOverride?: boolean;
 }
 
 /** Weekly (7 d) is the main brake; the session (5 h) cap only stops a burst near the hard limit. */
@@ -51,6 +53,17 @@ export function decide(input: GovernorInput): GovernorDecision {
     return best.account === input.active ? { resume: true } : { resume: true, switchTo: best.account };
   }
   if (input.companyStatus !== "active") return {};
+
+  if (input.ownerOverride) {
+    // Caps don't apply: keep running, and move off an account only at its real (100%) limit.
+    const hard = CLAUDE_ACCOUNTS
+      .map((account) => ({ account, load: accountLoad(input.usage[account], { session: 1, weekly: 1 }) }))
+      .filter((x): x is { account: ClaudeAccount; load: number } => x.load !== null)
+      .sort((a, b) => a.load - b.load);
+    const activeLoad = hard.find((x) => x.account === input.active)?.load;
+    return activeLoad !== undefined && activeLoad >= 1 && hard[0].account !== input.active && hard[0].load < 1
+      ? { switchTo: hard[0].account } : {};
+  }
 
   if (loads.length === CLAUDE_ACCOUNTS.length && best.load >= 1) return { pause: true };
   const activeLoad = loads.find((x) => x.account === input.active)?.load;

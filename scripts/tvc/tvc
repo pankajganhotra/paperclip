@@ -13,6 +13,7 @@ KEY_FILE=${TVC_BOARD_KEY_FILE:-$HOME/.tvc/board-key}
 COMPANY_FILE=${TVC_COMPANY_FILE:-$HOME/.tvc/company-id}
 USAGE_FILE=${TVC_USAGE_STATE:-$HOME/.tvc/claude-usage.json}
 TOKENS_FILE=${TVC_TOKEN_USAGE:-$HOME/.tvc/token-usage.json}
+OVERRIDE_FILE=${TVC_USAGE_OVERRIDE:-$HOME/.tvc/usage-override}
 UBUNTU_UNITS=(brightwater-driver.timer brightwater-driver-stop.timer reelfarm-kaggle-bridge.service)
 
 run() { if [ "${TVC_DRY_RUN:-}" = 1 ]; then echo "RUN: $*" >&2; else "$@"; fi; }
@@ -25,8 +26,9 @@ ubuntu_user() { run sudo -n -u ubuntu env XDG_RUNTIME_DIR=/run/user/"$(id -u ubu
 
 company() {
   case "${1:-status}" in
-    on)  api PATCH "/companies/$(company_id)" '{"status":"active"}' >/dev/null; echo "company: on" ;;
-    off) api PATCH "/companies/$(company_id)" '{"status":"paused"}' >/dev/null; echo "company: off" ;;
+    # A manual On overrides the usage caps (governor reads this file) until the next manual Off.
+    on)  api PATCH "/companies/$(company_id)" '{"status":"active"}' >/dev/null; date -u +%FT%TZ > "$OVERRIDE_FILE"; echo "company: on (owner override: usage caps won't pause it)" ;;
+    off) api PATCH "/companies/$(company_id)" '{"status":"paused"}' >/dev/null; rm -f "$OVERRIDE_FILE"; echo "company: off" ;;
     status) api GET "/companies/$(company_id)" | python3 -c 'import json,sys
 c=json.loads(sys.stdin.read().splitlines()[-1]); r=c.get("pauseReason")
 print("company:", "on" if c.get("status")=="active" else "off (%s)" % ({"system":"usage ceiling","manual":"owner"}.get(r, r or "paused")))' ;;

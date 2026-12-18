@@ -28,6 +28,12 @@ describe("claude usage governor", () => {
     expect(decide(base({ companyStatus: "paused", pauseReason: "system",
       usage: { personal: { h5: 0.95, d7: 0.2 }, team: { h5: 0.2, d7: 0.68 } } }))).toEqual({});
   });
+  it("owner override: never pauses past the caps, still moves to the account with more room", () => {
+    const over = { personal: { h5: 1.01, d7: 0.2 }, team: { h5: 0.25, d7: 0.8 } };
+    expect(decide(base({ usage: over }))).toEqual({ pause: true });
+    expect(decide(base({ usage: over, ownerOverride: true }))).toEqual({ switchTo: "team" });
+    expect(decide(base({ active: "team", usage: over, ownerOverride: true }))).toEqual({});
+  });
   it("never overrides the owner's manual Off", () => {
     expect(decide(base({ companyStatus: "paused", pauseReason: "manual" }))).toEqual({});
   });

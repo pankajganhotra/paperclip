@@ -1,5 +1,5 @@
 // TVC: every 5 min, probe both Claude accounts of each company that has them and apply decide().
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { eq, inArray } from "drizzle-orm";
@@ -15,10 +15,13 @@ import { probeClaudeUsage } from "./claude-usage-probe.js";
 const TICK_MS = 5 * 60_000;
 /** Numbers only (no token values), read by `tvc status` and the switches widget. */
 const STATE_FILE = process.env.TVC_USAGE_STATE ?? path.join(homedir(), ".tvc", "claude-usage.json");
+/** Written by `tvc company on`, removed by `tvc company off`: while it exists the caps never pause the company. */
+const OVERRIDE_FILE = process.env.TVC_USAGE_OVERRIDE ?? path.join(homedir(), ".tvc", "usage-override");
 
 export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Promise<void> {
   const secrets = secretService(db);
   const thresholds = readGovernorThresholds();
+  const ownerOverride = await access(OVERRIDE_FILE).then(() => true, () => false);
   const snapshot: Record<string, unknown> = { at: new Date().toISOString(), thresholds, companies: {} };
   const rows = await db
     .select({ id: companies.id, status: companies.status, pauseReason: companies.pauseReason })
@@ -35,7 +38,7 @@ export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Pr
           : { h5: null, d7: null };
       }
       const active = (await getActiveClaudeAccount(secrets, company.id)) ?? "personal";
-      const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, thresholds });
+      const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, thresholds, ownerOverride });
       if (decision.switchTo) { await setActiveClaudeToken(secrets, company.id, decision.switchTo); await recordAccountSwitch(decision.switchTo); }
       else await recordAccountSwitch(active); // seeds the history on first run
       // The probes take seconds: if the owner pressed Off/On meanwhile, their choice wins over this tick.
@@ -49,7 +52,7 @@ export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Pr
       } else if (decision.resume) {
         await companyService(db).update(company.id, { status: "active", pauseReason: null, pausedAt: null });
       }
-      (snapshot.companies as Record<string, unknown>)[company.id] = { usage, active: decision.switchTo ?? active, decision };
+      (snapshot.companies as Record<string, unknown>)[company.id] = { usage, active: decision.switchTo ?? active, decision, ownerOverride };
       if (Object.keys(decision).length) logger.info({ companyId: company.id, usage, active, decision }, "tvc usage governor acted");
     } catch (err) {
       logger.warn({ err, companyId: company.id }, "tvc usage governor tick failed");
