@@ -9,7 +9,7 @@ import { logger } from "../../middleware/logger.js";
 import { createAgentLifecycle } from "../agent-lifecycle.js";
 import { issueService } from "../issues.js";
 import {
-  DEFAULT_BUDGETS, buildReport, normalizeBudgets, planBudgetActions, weekStart,
+  DEFAULT_BUDGETS, TOKEN_BUDGET_HOLD, buildReport, normalizeBudgets, planBudgetActions, weekStart,
   type AccountSwitch, type BudgetAction, type BudgetConfig, type BudgetState, type UsageRow,
 } from "./token-usage.js";
 
@@ -66,7 +66,7 @@ export async function loadUsageRows(db: Db, companyId: string, since: Date): Pro
   const rows = await db
     .select({
       agentId: costEvents.agentId, agentName: agents.name, issueId: costEvents.issueId, issueIdentifier: issues.identifier,
-      issuePriority: issues.priority, model: costEvents.model, occurredAt: costEvents.occurredAt, startedAt: heartbeatRuns.startedAt,
+      issuePriority: issues.priority, issueAssigneeId: issues.assigneeAgentId, issueStatus: issues.status, model: costEvents.model, occurredAt: costEvents.occurredAt, startedAt: heartbeatRuns.startedAt,
       inputTokens: costEvents.inputTokens, cachedInputTokens: costEvents.cachedInputTokens, outputTokens: costEvents.outputTokens,
       usage: costEvents.reportedUsageJson,
     })
@@ -79,7 +79,7 @@ export async function loadUsageRows(db: Db, companyId: string, since: Date): Pro
     const u = (r.usage ?? {}) as Record<string, unknown>;
     const w = u.cacheWriteTokens ?? u.cacheCreationInputTokens;
     return {
-      agentId: r.agentId, agentName: r.agentName, issueId: r.issueId, issueIdentifier: r.issueIdentifier, issuePriority: r.issuePriority,
+      agentId: r.agentId, agentName: r.agentName, issueId: r.issueId, issueIdentifier: r.issueIdentifier, issuePriority: r.issuePriority, issueAssigneeId: r.issueAssigneeId, issueStatus: r.issueStatus,
       model: r.model, at: r.startedAt ?? r.occurredAt, inputTokens: r.inputTokens, cachedInputTokens: r.cachedInputTokens,
       outputTokens: r.outputTokens, cacheWriteTokens: typeof w === "number" ? w : undefined,
     };
@@ -103,8 +103,12 @@ export async function runTokenBudgetTick(db: Db, now = new Date()): Promise<void
       const actions = planBudgetActions(report, cfg, state);
       const act: BudgetActuators = {
         comment: async (issueId, body) => { await issueService(db).addComment(issueId, body, {}, { authorType: "system" } as never); },
-        pauseAgent: async id => { await lifecycle.pauseAgent(id, "system"); },
-        resumeAgent: async id => { await lifecycle.resumeAgent(id, "system"); },
+        pauseAgent: async id => { await lifecycle.pauseAgent(id, TOKEN_BUDGET_HOLD); },
+        resumeAgent: async id => {
+          // Only lift our own hold; if it is gone (board resumed or re-paused by hand) leave the agent alone.
+          const [a] = await db.select({ holds: agents.lifecycleHolds }).from(agents).where(eq(agents.id, id));
+          if ((a?.holds ?? []).includes(TOKEN_BUDGET_HOLD)) await lifecycle.resumeAgent(id, TOKEN_BUDGET_HOLD);
+        },
       };
       // Agent-scope notices go on the agent's most recently touched open ticket.
       const agentTicket = async (agentId: string) => (await db.select({ id: issues.id }).from(issues)

@@ -5,7 +5,7 @@ import {
 } from "./token-usage.js";
 
 const row = (o: Partial<UsageRow> = {}): UsageRow => ({
-  agentId: "a1", agentName: "Engineer", issueId: "i1", issueIdentifier: "TVC-1", model: "claude-opus-5-5",
+  agentId: "a1", agentName: "Engineer", issueId: "i1", issueIdentifier: "TVC-1", issueAssigneeId: "a1", issueStatus: "in_progress", model: "claude-opus-5-5",
   at: new Date("2026-12-16T10:00:00Z"), inputTokens: 1_000_000, cachedInputTokens: 10_000_000, outputTokens: 100_000, ...o,
 });
 const now = new Date("2026-12-17T12:00:00Z");
@@ -79,5 +79,17 @@ describe("budgets", () => {
   it("a ticket over its own budget pauses its assignee unless urgent", () => {
     const c = normalizeBudgets({ defaults: { agent: 1e12, issue: 1_000_000 } });
     expect(planBudgetActions(rep(2_000_000), c, fresh()).map(a => a.type)).toEqual(["over", "pause"]);
+  });
+  const tc = normalizeBudgets({ defaults: { agent: 1e12, issue: 1_000_000 } });
+  it("pauses the ticket's assignee, not whichever agent ran first", () => {
+    const rows = [row({ agentId: "rev", agentName: "Reviewer", cachedInputTokens: 1, inputTokens: 0, outputTokens: 0 }), row({ cachedInputTokens: 2_000_000, inputTokens: 0, outputTokens: 0 })];
+    const acts = planBudgetActions(buildReport(rows, [], now), tc, fresh());
+    expect(acts.filter(a => a.type === "pause")).toEqual([expect.objectContaining({ agentId: "a1" })]);
+  });
+  it("releases the assignee once the over-budget ticket closes", () => {
+    const s = fresh();
+    const mk = (issueStatus: string) => buildReport([row({ cachedInputTokens: 2_000_000, inputTokens: 0, outputTokens: 0, issueStatus })], [], now);
+    expect(planBudgetActions(mk("in_progress"), tc, s).map(a => a.type)).toEqual(["over", "pause"]);
+    expect(planBudgetActions(mk("done"), tc, s)).toEqual([{ type: "resume", agentId: "a1" }]);
   });
 });

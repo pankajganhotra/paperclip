@@ -27,6 +27,9 @@ export interface UsageRow {
   issueId: string | null;
   issueIdentifier: string | null;
   issuePriority?: string | null;
+  /** The ticket's current assignee and status, not the agent that happened to run this row. */
+  issueAssigneeId?: string | null;
+  issueStatus?: string | null;
   model: string;
   /** Run start, falling back to the event time: the token is resolved when the run starts. */
   at: Date;
@@ -75,7 +78,7 @@ export interface Bucket { tokens: Tokens; total: number; usd: number; byAccount:
 export interface UsageReport {
   weekStart: string;
   agents: Record<string, Bucket & { name: string; urgent: boolean }>;
-  issues: Record<string, Bucket & { identifier: string; agentId: string | null; urgent: boolean }>;
+  issues: Record<string, Bucket & { identifier: string; agentId: string | null; urgent: boolean; open: boolean }>;
   accounts: Record<string, { total: number; usd: number }>;
 }
 
@@ -103,7 +106,7 @@ export function buildReport(rows: UsageRow[], history: AccountSwitch[], now: Dat
       add(a, t, usd, account);
     }
     if (r.issueId) {
-      const i = (report.issues[r.issueId] ??= { ...newBucket(), identifier: r.issueIdentifier ?? r.issueId, agentId: r.agentId, urgent: r.issuePriority === "critical" });
+      const i = (report.issues[r.issueId] ??= { ...newBucket(), identifier: r.issueIdentifier ?? r.issueId, agentId: r.issueAssigneeId ?? null, urgent: r.issuePriority === "critical", open: r.issueStatus !== "done" && r.issueStatus !== "cancelled" });
       add(i, t, usd, account);
     }
   }
@@ -130,6 +133,9 @@ export function normalizeBudgets(raw: unknown): BudgetConfig {
   };
 }
 
+/** Our own lifecycle hold name, so a resume never lifts a pause the board made by hand. */
+export const TOKEN_BUDGET_HOLD = "tvc_token_budget";
+
 export interface BudgetState { week: string; warned: string[]; paused: string[] }
 export type BudgetAction =
   | { type: "warn"; scope: "agent" | "issue"; id: string; label: string; used: number; limit: number; issueId?: string }
@@ -146,7 +152,7 @@ export function planBudgetActions(report: UsageReport, cfg: BudgetConfig, state:
     state.week = report.weekStart; state.warned = []; state.paused = [];
   }
   const toPause = new Map<string, string>();
-  const check = (scope: "agent" | "issue", id: string, label: string, used: number, limit: number, agentId: string | null, urgent: boolean, issueId?: string) => {
+  const check = (scope: "agent" | "issue", id: string, label: string, used: number, limit: number, agentId: string | null, urgent: boolean, issueId?: string, holds = true) => {
     const pct = used / limit;
     if (pct >= 0.8 && pct < 1 && !state.warned.includes(`${scope}:${id}:80`)) {
       state.warned.push(`${scope}:${id}:80`);
@@ -157,14 +163,14 @@ export function planBudgetActions(report: UsageReport, cfg: BudgetConfig, state:
         state.warned.push(`${scope}:${id}:100`);
         actions.push({ type: "over", scope, id, label, used, limit, issueId });
       }
-      if (agentId && !urgent) toPause.set(agentId, `${scope} ${label} is over its weekly token budget`);
+      if (agentId && !urgent && holds) toPause.set(agentId, `${scope} ${label} is over its weekly token budget`);
     }
   };
   for (const [id, a] of Object.entries(report.agents)) check("agent", id, a.name, a.total, cfg.agents[id] ?? cfg.defaults.agent, id, a.urgent);
   for (const [id, i] of Object.entries(report.issues)) {
-    // Over-budget tickets count toward their agent's pause only when the agent has no urgent work (checked in a.urgent).
+    // An over-budget ticket holds its current assignee only while the ticket is open and the agent has no urgent work.
     const agentUrgent = i.agentId ? report.agents[i.agentId]?.urgent ?? false : false;
-    check("issue", id, i.identifier, i.total, cfg.issues[i.identifier] ?? cfg.defaults.issue, i.agentId, i.urgent || agentUrgent, id);
+    check("issue", id, i.identifier, i.total, cfg.issues[i.identifier] ?? cfg.defaults.issue, i.agentId, i.urgent || agentUrgent, id, i.open);
   }
   for (const [agentId, reason] of toPause) {
     if (!state.paused.includes(agentId)) { state.paused.push(agentId); actions.push({ type: "pause", agentId, reason }); }
