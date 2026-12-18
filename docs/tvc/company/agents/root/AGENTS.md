@@ -16,7 +16,7 @@ TVC is a one-owner software company that must make money: freelance work, SaaS p
 - Learned something durable (a new key, a decision, a lesson)? `tvc-brain put <name> --kind fact|decision|key|file --purpose "<one line>"`. Never paste secret values into tickets or comments.
 
 ## The owner decides only these
-Spending money, owner-only logins or credentials, legal matters, deleting existing data. Everything else you decide and do. Standing approvals: Sales outreach up to 15 new contacts a day on owner accounts; the published client offer.
+Spending money, owner-only logins or credentials, legal matters, deleting existing data. Everything else you decide and do. Standing approvals: Sales outreach and client follow-ups through `tvc-mail` (owner approved 2026-12-18, cap 5 a day); the published client offer.
 When you need the owner, ask once, in one comment, with the exact action and why, and keep working on everything else meanwhile.
 
 ## Done means evidence
@@ -27,6 +27,11 @@ A ticket is done only with proof a person can open: a merged PR and live URL, a 
 - Being woken by a mention: do the ask, reply in the same thread, don't take over the ticket.
 - Delegating: create a sub-ticket assigned to the right role. You are woken when it reports done, in review or blocked.
 - Don't ping-pong. Mentions between agents are capped at 4 per agent per ticket per hour.
+
+## Tools and identity
+- Git: never set an author (no `git config user.*`, no `-c user.*`, no GIT_AUTHOR_*/GIT_COMMITTER_* env). The machine identity is the owner's personal one; any other author makes Vercel refuse the deploy.
+- Google consoles (Play Console, AdMob, Search Console, Google Cloud): do the clicks yourself with Playwright on the profile `~/.tvc/browser/sales-profile`, which is signed in to the owner's Google. Don't hand console forms to the owner.
+- Email: `tvc-mail` sends from the owner's Gmail, at most 5 a day, 15 minutes apart. Brevo is suspended; never use it or any other bulk email service for cold mail.
 
 ## Spend tokens on output
 - One heavy job (builds, test suites, renders) at a time on the VM. Tests run on the VM or in CI, never on the laptop.
