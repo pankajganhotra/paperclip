@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getActiveClaudeAccount, parseClaudeAccount, setActiveClaudeToken, type ClaudeTokenSecrets } from "./active-claude-token.js";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { getActiveClaudeAccount, lastClaudeAccountSwitchAt, parseClaudeAccount, setActiveClaudeToken, type ClaudeTokenSecrets } from "./active-claude-token.js";
 
 function fakeSecrets() {
   const rows = new Map<string, { id: string; name: string; description: string | null; versions: string[] }>();
@@ -47,5 +50,19 @@ describe("parseClaudeAccount", () => {
     expect(parseClaudeAccount("personal")).toBe("personal");
     expect(parseClaudeAccount("team")).toBe("team");
     for (const bad of ["", "Team", "auto", "personal ", null, undefined, 1, {}]) expect(parseClaudeAccount(bad)).toBeNull();
+  });
+});
+
+describe("lastClaudeAccountSwitchAt", () => {
+  it("returns the newest switch, and null when the history is missing or broken", async () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "tvc-hist-")), "h.json");
+    process.env.TVC_ACCOUNT_HISTORY = file;
+    try {
+      expect(await lastClaudeAccountSwitchAt()).toBeNull();
+      writeFileSync(file, "not json");
+      expect(await lastClaudeAccountSwitchAt()).toBeNull();
+      writeFileSync(file, JSON.stringify([{ at: "2026-12-18T18:11:22.858Z", account: "team" }, { at: "2026-12-18T20:21:22.950Z", account: "personal" }]));
+      expect((await lastClaudeAccountSwitchAt())?.toISOString()).toBe("2026-12-18T20:21:22.950Z");
+    } finally { delete process.env.TVC_ACCOUNT_HISTORY; }
   });
 });

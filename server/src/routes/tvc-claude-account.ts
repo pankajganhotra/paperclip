@@ -7,6 +7,7 @@ import { getActiveClaudeAccount, parseClaudeAccount, setActiveClaudeToken } from
 import { readFile } from "node:fs/promises";
 import { USAGE_FILE, recordAccountSwitch } from "../services/tvc/token-budget-loop.js";
 import { assertBoard, assertCompanyAccess } from "./authz.js";
+import { releaseProviderLimitWaits } from "../services/heartbeat/provider-limit-wait.js";
 
 export function tvcClaudeAccountRoutes(db: Db) {
   const router = Router();
@@ -43,6 +44,7 @@ export function tvcClaudeAccountRoutes(db: Db) {
     }
     await setActiveClaudeToken(secrets, companyId, account);
     await recordAccountSwitch(account);
+    await releaseProviderLimitWaits(db, { companyId, reason: "ai_connection_changed" });
     res.json({ active: account });
   });
 

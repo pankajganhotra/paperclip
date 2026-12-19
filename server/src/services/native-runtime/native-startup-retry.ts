@@ -6,6 +6,15 @@ import { logger } from "../../middleware/logger.js";
 import { infrastructureRetryDelayMs, PROVIDER_LIMIT_DEFAULT_COOLDOWN_MS } from "../system-recovery-state.js";
 import { isProviderQuotaActionRequired, parseProviderQuotaClockReset } from "../provider-quota-reset.js";
 import { ANTIGRAVITY_CLI_QUOTA_SCOPE } from "../antigravity-swarm-refusal.js";
+import { lastClaudeAccountSwitchAt } from "../tvc/active-claude-token.js";
+
+// TVC: every Claude agent shares one rotated token secret, so the credential id never changes on an account switch.
+// Limits from runs started before the last switch describe the old account.
+// shortcut: this also drops non-Claude limit evidence older than a Claude switch; scope it by provider if other providers get limits.
+async function limitEvidenceSince(now: number): Promise<Date> {
+  const switched = await lastClaudeAccountSwitchAt();
+  return new Date(Math.max(now - NATIVE_PROVIDER_LIMIT_WINDOW_MS, switched?.getTime() ?? 0));
+}
 
 /** Categories that report an exhausted account or request allowance. */
 const PROVIDER_LIMIT_CATEGORIES = ["rate_limit", "quota_exhausted"];
@@ -123,7 +132,7 @@ export async function agentHasProviderLimitEvidence(db: Db, input: {
   const [row] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(
     eq(heartbeatRuns.companyId, input.companyId),
     eq(heartbeatRuns.agentId, input.agentId),
-    gte(heartbeatRuns.startedAt, new Date(input.now.getTime() - NATIVE_PROVIDER_LIMIT_WINDOW_MS)),
+    gte(heartbeatRuns.startedAt, await limitEvidenceSince(input.now.getTime())),
     ...(input.runId ? [ne(heartbeatRuns.id, input.runId)] : []),
     or(
       inArray(heartbeatRuns.errorCode, PROVIDER_LIMIT_ERROR_CODES),
@@ -180,7 +189,7 @@ export async function agentProviderLimitCooldown(db: Db, input: {
     .where(and(
       eq(heartbeatRuns.companyId, input.companyId),
       eq(heartbeatRuns.agentId, input.agentId),
-      gte(heartbeatRuns.startedAt, new Date(now - NATIVE_PROVIDER_LIMIT_WINDOW_MS)),
+      gte(heartbeatRuns.startedAt, await limitEvidenceSince(now)),
       ...(input.runId ? [ne(heartbeatRuns.id, input.runId)] : []),
       ...credentialEvidenceFilter(input.credential),
       // Another quota's limits, and its successes, say nothing about this one.

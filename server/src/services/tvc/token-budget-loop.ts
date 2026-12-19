@@ -8,6 +8,7 @@ import { agents, companies, costEvents, heartbeatRuns, issues, type Db } from "@
 import { logger } from "../../middleware/logger.js";
 import { createAgentLifecycle } from "../agent-lifecycle.js";
 import { issueService } from "../issues.js";
+import { ACCOUNT_HISTORY_FILE } from "./active-claude-token.js";
 import {
   DEFAULT_BUDGETS, TOKEN_BUDGET_HOLD, buildReport, normalizeBudgets, planBudgetActions, weekStart,
   type AccountSwitch, type BudgetAction, type BudgetConfig, type BudgetState, type UsageRow,
@@ -18,7 +19,7 @@ const dir = () => process.env.TVC_HOME ?? path.join(homedir(), ".tvc");
 export const USAGE_FILE = () => process.env.TVC_TOKEN_USAGE ?? path.join(dir(), "token-usage.json");
 const BUDGET_FILE = () => process.env.TVC_TOKEN_BUDGETS ?? path.join(dir(), "token-budgets.json");
 const STATE_FILE = () => path.join(dir(), "token-budget-state.json");
-const HISTORY_FILE = () => process.env.TVC_ACCOUNT_HISTORY ?? path.join(dir(), "claude-account-history.json");
+const HISTORY_FILE = ACCOUNT_HISTORY_FILE;
 
 async function readJson<T>(file: string, fallback: T): Promise<T> {
   try { return JSON.parse(await readFile(file, "utf8")) as T; } catch { return fallback; }
