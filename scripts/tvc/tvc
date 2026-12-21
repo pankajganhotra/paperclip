@@ -80,6 +80,7 @@ for cid, c in s.get("companies", {}).items():
         pct = lambda v: "?" if v is None else f"{round(v*100)}%"
         mark = " (active)" if acct == c["active"] else ""
         print(f"claude {acct}{mark}: 5h {pct(u['h5'])}, 7d {pct(u['d7'])}")
+    print("tier:", "FREE models (both Claude accounts capped; light agents on free router, heavy agents held)" if c.get("freeTier") else "Claude")
 t=s.get('thresholds') or {}
 print(f"as of {s['at']}, caps: weekly {round(t['weekly']['ceiling']*100)}% (resume {round(t['weekly']['resume']*100)}%), session {round(t['session']['ceiling']*100)}% (resume {round(t['session']['resume']*100)}%)" if t else f"as of {s['at']}")
 PY

@@ -51,3 +51,20 @@ describe("claude usage governor", () => {
       .toEqual({ weekly: { ceiling: 0.8, resume: 0.75 }, session: { ceiling: 0.95, resume: 0.5 } });
   });
 });
+
+describe("free fallback", () => {
+  const usage = { personal: { h5: 0.5, d7: 1 }, team: { h5: 0.5, d7: 1 } };
+  const base = { usage, active: "personal" as const, companyStatus: "active", pauseReason: null, thresholds: readGovernorThresholds({}) };
+  it("engages the free tier instead of pausing when both accounts are capped", () => {
+    expect(decide({ ...base, freeFallback: true })).toEqual({ freeTier: "on" });
+    expect(decide({ ...base })).toEqual({ pause: true });
+  });
+  it("stays on the free tier while capped, leaves it once an account is under its resume level", () => {
+    expect(decide({ ...base, freeFallback: true, freeTier: true })).toEqual({});
+    const ok = { ...usage, team: { h5: 0.1, d7: 0.2 } };
+    expect(decide({ ...base, usage: ok, freeFallback: true, freeTier: true })).toEqual({ freeTier: "off", switchTo: "team" });
+  });
+  it("turns a system pause into the free tier", () => {
+    expect(decide({ ...base, companyStatus: "paused", pauseReason: "system", freeFallback: true })).toEqual({ resume: true, freeTier: "on" });
+  });
+});

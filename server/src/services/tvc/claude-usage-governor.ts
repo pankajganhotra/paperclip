@@ -16,6 +16,10 @@ export interface GovernorInput {
   thresholds: GovernorThresholds;
   /** Owner switched the company On by hand (`tvc company on`): the caps never pause it, they only pick the account. */
   ownerOverride?: boolean;
+  /** Free-model fallback is available: at the caps run light agents on free models instead of pausing the company. */
+  freeFallback?: boolean;
+  /** The free tier is engaged now. */
+  freeTier?: boolean;
 }
 
 /** Weekly (7 d) is the main brake; the session (5 h) cap only stops a burst near the hard limit. */
@@ -24,7 +28,7 @@ export interface GovernorThresholds {
   session: { ceiling: number; resume: number };
 }
 
-export interface GovernorDecision { switchTo?: ClaudeAccount; pause?: true; resume?: true }
+export interface GovernorDecision { switchTo?: ClaudeAccount; pause?: true; resume?: true; freeTier?: "on" | "off" }
 
 export const GOVERNOR_PAUSE_REASON = "system";
 
@@ -41,18 +45,28 @@ export function decide(input: GovernorInput): GovernorDecision {
   const ceiling = { session: t.session.ceiling, weekly: t.weekly.ceiling };
   const resume = { session: t.session.resume, weekly: t.weekly.resume };
   const paused = input.companyStatus === "paused";
+  const hysteresis = paused || !!input.freeTier; // resume levels apply while held back, so it does not flap
   const loads = CLAUDE_ACCOUNTS
-    .map((account) => ({ account, load: accountLoad(input.usage[account], paused ? resume : ceiling) }))
+    .map((account) => ({ account, load: accountLoad(input.usage[account], hysteresis ? resume : ceiling) }))
     .filter((x): x is { account: ClaudeAccount; load: number } => x.load !== null)
     .sort((a, b) => a.load - b.load);
   const best = loads[0];
   if (!best) return {};
 
   if (paused) {
-    if (input.pauseReason !== GOVERNOR_PAUSE_REASON || best.load > 1) return {};
+    if (input.pauseReason !== GOVERNOR_PAUSE_REASON) return {};
+    // Still capped, but free models can carry the light work: lift our own pause and engage the free tier.
+    if (best.load > 1) return input.freeFallback ? { resume: true, freeTier: "on" } : {};
     return best.account === input.active ? { resume: true } : { resume: true, switchTo: best.account };
   }
   if (input.companyStatus !== "active") return {};
+
+  if (input.freeTier) {
+    // Free tier up: back to Claude once an account is under its resume level, or when the owner forces On.
+    const back = input.ownerOverride || best.load <= 1;
+    if (!back) return {};
+    return best.account === input.active ? { freeTier: "off" } : { freeTier: "off", switchTo: best.account };
+  }
 
   if (input.ownerOverride) {
     // Caps don't apply: keep running, and move off an account only at its real (100%) limit.
@@ -65,7 +79,7 @@ export function decide(input: GovernorInput): GovernorDecision {
       ? { switchTo: hard[0].account } : {};
   }
 
-  if (loads.length === CLAUDE_ACCOUNTS.length && best.load >= 1) return { pause: true };
+  if (loads.length === CLAUDE_ACCOUNTS.length && best.load >= 1) return input.freeFallback ? { freeTier: "on" } : { pause: true };
   const activeLoad = loads.find((x) => x.account === input.active)?.load;
   if (activeLoad !== undefined && activeLoad >= 1 && best.account !== input.active && best.load < 1) {
     return { switchTo: best.account };

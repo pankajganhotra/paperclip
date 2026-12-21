@@ -12,6 +12,7 @@ import { CLAUDE_ACCOUNTS, GOVERNOR_PAUSE_REASON, decide, readGovernorThresholds,
 import { recordAccountSwitch } from "./token-budget-loop.js";
 import { releaseProviderLimitWaits } from "../heartbeat/provider-limit-wait.js";
 import { probeClaudeUsage } from "./claude-usage-probe.js";
+import { disengageFreeTier, engageFreeTier, freeRouterHealthy, readFreeTier } from "./free-tier.js";
 
 const TICK_MS = 5 * 60_000;
 /** Numbers only (no token values), read by `tvc status` and the switches widget. */
@@ -39,12 +40,16 @@ export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Pr
           : { h5: null, d7: null };
       }
       const active = (await getActiveClaudeAccount(secrets, company.id)) ?? "personal";
-      const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, thresholds, ownerOverride });
+      const freeTier = (await readFreeTier()).active;
+      const freeFallback = freeTier || (await freeRouterHealthy());
+      const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, thresholds, ownerOverride, freeFallback, freeTier });
       if (decision.switchTo) {
         await setActiveClaudeToken(secrets, company.id, decision.switchTo); await recordAccountSwitch(decision.switchTo);
         await releaseProviderLimitWaits(db, { companyId: company.id, reason: "ai_connection_changed" });
       }
       else await recordAccountSwitch(active); // seeds the history on first run
+      if (decision.freeTier === "on") { const r = await engageFreeTier(db, company.id); logger.info({ companyId: company.id, ...r }, "tvc free tier on"); }
+      else if (decision.freeTier === "off") { await disengageFreeTier(db); logger.info({ companyId: company.id }, "tvc free tier off"); }
       // The probes take seconds: if the owner pressed Off/On meanwhile, their choice wins over this tick.
       const [current] = decision.pause || decision.resume
         ? await db.select({ status: companies.status, pauseReason: companies.pauseReason }).from(companies).where(eq(companies.id, company.id))
@@ -56,7 +61,7 @@ export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Pr
       } else if (decision.resume) {
         await companyService(db).update(company.id, { status: "active", pauseReason: null, pausedAt: null });
       }
-      (snapshot.companies as Record<string, unknown>)[company.id] = { usage, active: decision.switchTo ?? active, decision, ownerOverride };
+      (snapshot.companies as Record<string, unknown>)[company.id] = { usage, active: decision.switchTo ?? active, decision, ownerOverride, freeTier: decision.freeTier ? decision.freeTier === "on" : freeTier };
       if (Object.keys(decision).length) logger.info({ companyId: company.id, usage, active, decision }, "tvc usage governor acted");
     } catch (err) {
       logger.warn({ err, companyId: company.id }, "tvc usage governor tick failed");
