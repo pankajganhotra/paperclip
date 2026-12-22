@@ -717,6 +717,7 @@ export class AcpxRuntimeHost {
         await materializeNativeRuntimeSkills(
           options.runtimeContext ?? null,
           skillsHome,
+          { shareFiles: true },
         );
         options.signal?.throwIfAborted();
       }

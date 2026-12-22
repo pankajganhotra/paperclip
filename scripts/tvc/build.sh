@@ -14,6 +14,8 @@ if [ ! -d "$CACHE/package/dist/vendor/paperclip-runner/bin" ]; then
 fi
 rm -rf packages/paperclip-runner/dist
 cp -R "$CACHE/package/dist/vendor/paperclip-runner" packages/paperclip-runner/dist
+# Our runner TypeScript changes (shared skill files) live in these bundles; the npm copies are upstream's.
+node packages/paperclip-runner/scripts/build-verified-provider-entrypoints.mjs
 (cd packages/paperclip-runner && sh -c "node scripts/record-build-inputs.mjs --begin && node scripts/record-build-inputs.mjs --finish")
 pnpm run preflight:workspace-links
 # tailscale-https-broker needs a C compiler and is not used here.
