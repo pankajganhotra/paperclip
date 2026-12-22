@@ -12,7 +12,7 @@ import { CLAUDE_ACCOUNTS, GOVERNOR_PAUSE_REASON, decide, readGovernorThresholds,
 import { recordAccountSwitch } from "./token-budget-loop.js";
 import { releaseProviderLimitWaits } from "../heartbeat/provider-limit-wait.js";
 import { probeClaudeUsage } from "./claude-usage-probe.js";
-import { disengageFreeTier, engageFreeTier, freeRouterHealthy, readFreeTier } from "./free-tier.js";
+import { disengageFreeTier, engageFreeTier, freeTierReady, readFreeTier } from "./free-tier.js";
 
 const TICK_MS = 5 * 60_000;
 /** Numbers only (no token values), read by `tvc status` and the switches widget. */
@@ -41,7 +41,7 @@ export async function runUsageGovernorTick(db: Db, probe = probeClaudeUsage): Pr
       }
       const active = (await getActiveClaudeAccount(secrets, company.id)) ?? "personal";
       const freeTier = (await readFreeTier()).active;
-      const freeFallback = freeTier || (await freeRouterHealthy());
+      const freeFallback = freeTier || (await freeTierReady());
       const decision = decide({ usage, active, companyStatus: company.status, pauseReason: company.pauseReason, thresholds, ownerOverride, freeFallback, freeTier });
       if (decision.switchTo) {
         await setActiveClaudeToken(secrets, company.id, decision.switchTo); await recordAccountSwitch(decision.switchTo);

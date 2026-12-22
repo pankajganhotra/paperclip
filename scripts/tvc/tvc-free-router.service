@@ -1,0 +1,13 @@
+[Unit]
+Description=TVC free-model router (127.0.0.1:4010), independent of paperclip.service
+
+[Service]
+Environment=HOME=/home/user
+ExecStart=/usr/bin/python3 /home/user/Projects/paperclip-v2/scripts/tvc/free-router.py
+Restart=always
+RestartSec=3
+StandardOutput=append:/home/user/.tvc/logs/free-router.log
+StandardError=append:/home/user/.tvc/logs/free-router.log
+
+[Install]
+WantedBy=default.target
