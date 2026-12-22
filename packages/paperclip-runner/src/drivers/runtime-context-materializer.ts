@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import {
   chmod,
+  copyFile,
   cp,
+  link,
   lstat,
   mkdir,
   open,
@@ -97,6 +99,22 @@ function portableRuntimeNameKey(runtimeName: string): string {
     .toLowerCase();
 }
 
+/** Hard-links read-only bundle files so runs share one copy on disk; copies when a file is writable or linking fails. */
+async function linkOrCopyTree(source: string, target: string): Promise<void> {
+  await mkdir(target, { recursive: true });
+  for (const entry of await readdir(source, { withFileTypes: true })) {
+    const from = join(source, entry.name);
+    const to = join(target, entry.name);
+    if (entry.isDirectory()) {
+      await linkOrCopyTree(from, to);
+      continue;
+    }
+    const readOnly = ((await lstat(from)).mode & 0o222) === 0;
+    const linked = readOnly && await link(from, to).then(() => true, () => false);
+    if (!linked) await copyFile(from, to, constants.COPYFILE_EXCL);
+  }
+}
+
 async function protectStagedTree(root: string): Promise<void> {
   const rootHandle = await open(
     root,
@@ -124,7 +142,7 @@ async function protectStagedTree(root: string): Promise<void> {
         if (!openedChild.isFile()) {
           throw new Error("staged runtime context asset must be a regular file");
         }
-        await childHandle.chmod(openedChild.mode & 0o555);
+        if (openedChild.nlink === 1) await childHandle.chmod(openedChild.mode & 0o555);
       } finally {
         await childHandle.close();
       }
@@ -168,7 +186,8 @@ async function unprotectMaterializedTree(root: string): Promise<void> {
         if (!openedChild.isFile()) {
           throw new Error("materialized runtime context asset must be a regular file");
         }
-        await childHandle.chmod(0o600);
+        // A linked file shares its mode with the bundle and every other run.
+        if (openedChild.nlink === 1) await childHandle.chmod(0o600);
       } finally {
         await childHandle.close();
       }
@@ -208,6 +227,8 @@ export async function materializeNativeRuntimeSkills(
   context: NativeRuntimeContextSnapshot | null,
   skillsHome: string,
   dependencies: {
+    /** Hard-link bundle files. Not for Codex homes: their archive checks reject linked files. */
+    shareFiles?: boolean;
     /** Internal test seam for failed staging cleanup coverage. */
     removeTree?: (path: string) => Promise<void>;
     /** Internal test seam for publication failure coverage. */
@@ -263,7 +284,8 @@ export async function materializeNativeRuntimeSkills(
   try {
     for (const skill of context?.skills ?? []) {
       const target = safeMaterializationTarget(stagingHome, skill.runtimeName);
-      await cp(skill.bundle.rootPath, target, {
+      if (dependencies.shareFiles) await linkOrCopyTree(skill.bundle.rootPath, target);
+      else await cp(skill.bundle.rootPath, target, {
         recursive: true,
         force: false,
         errorOnExist: true,

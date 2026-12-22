@@ -28,6 +28,7 @@ import {
   materializeNativeRuntimeSkills,
   prepareIsolatedCodexRecoveryHome,
   prepareIsolatedCodexHome,
+  releaseMaterializedNativeRuntimeSkills,
 } from "./runtime-context-materializer.js";
 
 const roots: string[] = [];
@@ -176,6 +177,30 @@ command = "untrusted-command"
     expect(config).toContain("shell_snapshot = false");
     expect(config).not.toMatch(/unrelated|untrusted|unassigned/);
     await expect(stat(join(target, "auth.json"))).rejects.toThrow();
+  });
+
+  it("shares read-only bundle files between runs and leaves the bundle untouched on release", async () => {
+    const root = await mkdtemp(join(tmpdir(), "paperclip-runtime-context-"));
+    roots.push(root);
+    const bundle = join(root, "bundle");
+    await mkdir(join(bundle, "assets"), { recursive: true });
+    await writeFile(join(bundle, "assets", "big.bin"), "shared");
+    await chmod(join(bundle, "assets", "big.bin"), 0o444);
+    await writeFile(join(bundle, "SKILL.md"), "writable");
+    const [first, second] = [join(root, "a", "skills"), join(root, "b", "skills")];
+    for (const home of [first, second]) {
+      await materializeNativeRuntimeSkills(context(bundle, root), home, { shareFiles: true });
+    }
+    const source = await stat(join(bundle, "assets", "big.bin"));
+    expect((await stat(join(first, "assigned", "assets", "big.bin"))).ino).toBe(source.ino);
+    expect(source.nlink).toBe(3);
+    expect((await stat(join(bundle, "SKILL.md"))).nlink).toBe(1);
+
+    await releaseMaterializedNativeRuntimeSkills(first);
+
+    await expect(stat(first)).rejects.toThrow();
+    expect((await stat(join(bundle, "assets", "big.bin"))).mode & 0o777).toBe(0o444);
+    await expect(readFile(join(second, "assigned", "assets", "big.bin"), "utf8")).resolves.toBe("shared");
   });
 
   it("rejects repeated assignments without changing the current assignment", async () => {
