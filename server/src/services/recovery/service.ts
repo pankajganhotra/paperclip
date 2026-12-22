@@ -1,4 +1,5 @@
 import { wakeWaitersOfStalledIssues, type BlockerStallWakeup } from "./blocker-stall-wakeups.js";
+import { FREE_TIER_HOLD } from "../tvc/free-tier.js";
 import { wakeReadyPoolDependentsForBlocker } from "../headless-task-queue.js";
 import { failedRunWorkspaceHoldRefusesStart } from "../remote-workspace-writer-hold.js";
 import { ANTIGRAVITY_SWARM_UNAVAILABLE } from "../antigravity-swarm-refusal.js";
@@ -5116,8 +5117,8 @@ export function recoveryService(
         result.skipped += 1;
         continue;
       }
-      // TVC: an owner Off or a usage-governor pause stops everyone for a while; blocking the work would strand it after resume.
-      if (agent?.companyId === issue.companyId && agent.lifecycleHolds.includes("company_paused")) {
+      // TVC: an owner Off, a usage-governor pause or the free tier stops agents for a while; blocking the work would strand it after resume.
+      if (agent?.companyId === issue.companyId && agent.lifecycleHolds.some((hold) => hold === "company_paused" || hold === FREE_TIER_HOLD)) {
         result.skipped += 1;
         continue;
       }

@@ -20,7 +20,7 @@ vi.mock("./active-claude-token.js", async (orig) => ({
 
 const engage = vi.hoisted(() => vi.fn(async () => ({ moved: [], held: [] })));
 vi.mock("./free-tier.js", () => ({
-  readFreeTier: async () => ({ active: false }), freeRouterHealthy: async () => freeUp.value,
+  readFreeTier: async () => ({ active: false }), freeTierReady: async () => freeUp.value,
   engageFreeTier: engage, disengageFreeTier: vi.fn(async () => {}),
 }));
 vi.mock("./token-budget-loop.js", () => ({ recordAccountSwitch: vi.fn(async () => {}) }));

@@ -1,6 +1,8 @@
 // TVC: when both Claude accounts are capped, keep the company ON. Light agents move to free models (opencode via the
 // local free router, scripts/tvc/free-router.py); heavy agents are held until Claude is back. Fallback agents carry
 // TVC_FREE_TIER=1 and run with the light agents' own permissions (PRs/comments; they never merge or deploy).
+import { execFile } from "node:child_process";
+import { createRequire } from "node:module";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -33,6 +35,22 @@ export async function freeRouterHealthy(fetcher: typeof fetch = fetch): Promise<
   } catch { return false; }
 }
 
+/** The pinned OpenCode binary the runner will use exists for this CPU and starts. Else free agents would fail every run. */
+export async function opencodeRunnable(): Promise<boolean> {
+  const dir = { x64: "opencode-linux-x64-baseline", arm64: "opencode-linux-arm64" }[process.arch];
+  const plat = process.platform === "darwin" ? `opencode-darwin-${process.arch}` : process.platform === "linux" ? dir : undefined;
+  if (!plat) return false;
+  try {
+    const req = createRequire(createRequire(import.meta.url).resolve("opencode-ai/package.json"));
+    const bin = path.join(path.dirname(req.resolve(`${plat}/package.json`)), "bin", "opencode");
+    await new Promise<void>((ok, no) => execFile(bin, ["--version"], { timeout: 10000 }, (e) => (e ? no(e) : ok())));
+    return true;
+  } catch { return false; }
+}
+
+/** Free tier can only replace a pause when both the router and OpenCode work. */
+export const freeTierReady = async () => (await opencodeRunnable()) && (await freeRouterHealthy());
+
 export const isLight = (name: string, env = process.env) =>
   (env.TVC_FREE_LIGHT_AGENTS ?? DEFAULT_LIGHT).split(",").map((s) => s.trim().toLowerCase()).includes(name.toLowerCase());
 
@@ -61,14 +79,16 @@ export async function engageFreeTier(db: Db, companyId: string): Promise<{ moved
     if (a.status === "terminated" || a.status === "paused") continue;
     try {
       if (isLight(a.name)) {
+        if (state.moved[a.id] || (a.adapterConfig as Record<string, unknown> | null)?.provider === "opencode") continue; // already moved: never overwrite the saved Claude config
         state.moved[a.id] = (a.adapterConfig ?? {}) as Record<string, unknown>;
         await svc.update(a.id, { adapterConfig: freeAdapterConfig(state.moved[a.id]) } as never);
         moved.push(a.name);
       } else {
         await lifecycle.pauseAgent(a.id, FREE_TIER_HOLD);
-        state.held.push(a.id);
+        if (!state.held.includes(a.id)) state.held.push(a.id);
         held.push(a.name);
       }
+      state.active = true; await write(STATE(), state); // after each agent, so a crash cannot lose saved configs
     } catch (err) { logger.warn({ err, agent: a.name }, "tvc free tier could not move an agent"); }
   }
   state.active = true; state.since = new Date().toISOString();

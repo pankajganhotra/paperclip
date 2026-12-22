@@ -91,8 +91,13 @@ describePostgres("new task for a manually paused assignee", () => {
     expect(await runs(f)).toHaveLength(0);
   }, 180_000);
 
-  it.each(["todo", "in_progress"])("leaves %s work alone while the whole company is paused", async (status) => {
-    const f = await seed(["company_paused"], status);
+  it.each([
+    ["todo", "company_paused"],
+    ["in_progress", "company_paused"],
+    ["todo", "tvc_free_tier"],
+    ["in_progress", "tvc_free_tier"],
+  ])("leaves %s work alone during a temporary %s hold", async (status, hold) => {
+    const f = await seed([hold], status);
     await heartbeat.reconcileStrandedAssignedIssues({ companyId: f.companyId });
     const [saved] = await db.select().from(issues).where(eq(issues.id, f.issueId));
     expect(saved.status).toBe(status);
