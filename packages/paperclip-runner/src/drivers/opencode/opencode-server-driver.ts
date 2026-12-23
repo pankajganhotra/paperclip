@@ -2862,6 +2862,12 @@ async function startRuntime(input: {
       provider: {
         [modelProvider!]: {
           ...(modelProvider === "openrouter" ? { options: { headers: OPENROUTER_ATTRIBUTION_HEADERS } } : {}),
+          // TVC free tier: the local router is OpenAI-compatible and needs no key.
+          ...(!providerProxy && modelProvider === "tvcfree" ? {
+            npm: "@ai-sdk/openai-compatible",
+            name: "TVC free",
+            options: { baseURL: "http://127.0.0.1:4010/v1", apiKey: "none" },
+          } : {}),
           ...(providerProxy ? {
             npm: "@ai-sdk/openai-compatible",
             name: modelProvider === "openrouter" ? "OpenRouter" : "Paperclip connection",

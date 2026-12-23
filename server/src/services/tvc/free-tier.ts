@@ -49,7 +49,12 @@ export async function opencodeRunnable(): Promise<boolean> {
 }
 
 /** Free tier can only replace a pause when both the router and OpenCode work. */
-export const freeTierReady = async () => (await opencodeRunnable()) && (await freeRouterHealthy());
+export const freeTierReady = async () => (await freeRunVerified()) && (await opencodeRunnable()) && (await freeRouterHealthy());
+
+/** A real OpenCode run on the free router must have passed (marker written by it) before the tier may engage (owner 2026-12-23). */
+export const freeRunVerified = async () =>
+  process.env.TVC_FREE_TIER_VERIFIED === "1" ||
+  readFile(process.env.TVC_FREE_TIER_VERIFIED_FILE ?? path.join(homedir(), ".tvc", "free-tier-verified.json"), "utf8").then(() => true, () => false);
 
 export const isLight = (name: string, env = process.env) =>
   (env.TVC_FREE_LIGHT_AGENTS ?? DEFAULT_LIGHT).split(",").map((s) => s.trim().toLowerCase()).includes(name.toLowerCase());
