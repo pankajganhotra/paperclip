@@ -302,7 +302,7 @@ describe("createZipArchive", () => {
     });
   });
 
-  it("reads standard DEFLATE zip archives created outside Paperclip", async () => {
+  it("reads standard DEFLATE zip archives created outside TVC", async () => {
     const archive = createDeflatedZipArchive(
       {
         "COMPANY.md": "# Company\n",

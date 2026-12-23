@@ -237,7 +237,7 @@ function StandardAppDetail({ renderActions, renderAgentSettings, renderConnectio
     () => galleryEntryFor((galleryQuery.data?.apps ?? []) as AppGalleryDisplayEntry[], connection, application),
     [galleryQuery.data, connection, application],
   );
-  // Curated apps carry their own template. A connection to another Paperclip
+  // Curated apps carry their own template. A connection to another TVC
   // gets one derived from its address, so its default guidance stays editable.
   const instructionsTemplate = useMemo(() => {
     if (logoEntry?.agentInstructions) return { provider: logoEntry.name, template: logoEntry.agentInstructions };

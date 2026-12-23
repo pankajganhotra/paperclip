@@ -12,8 +12,8 @@ const OAUTH_PROVIDER_ERROR_COPY = new Map<string, string>([
   ["invalid_client_metadata", "The provider rejected Paperclip’s client registration details. Try again or use your own OAuth app."],
   ["invalid_software_statement", "The provider rejected Paperclip’s client registration details. Try again or use your own OAuth app."],
   ["unapproved_software_statement", "The provider rejected Paperclip’s client registration details. Try again or use your own OAuth app."],
-  ["unsupported_grant_type", "The provider does not support the OAuth grant Paperclip uses."],
-  ["unsupported_response_type", "The provider does not support the OAuth sign-in flow Paperclip uses."],
+  ["unsupported_grant_type", "The provider does not support the OAuth grant TVC uses."],
+  ["unsupported_response_type", "The provider does not support the OAuth sign-in flow TVC uses."],
   ["server_error", "The provider reported an internal error. Try again shortly."],
   ["temporarily_unavailable", "The provider is temporarily unavailable. Try again shortly."],
   ["account_selection_required", "The provider requires you to select an account. Try connecting again."],
@@ -91,7 +91,7 @@ export function oauthFailureMessage(
     case "oauth_state_missing":
       return "The sign-in took too long or was already used. Try again and finish signing in within a few minutes.";
     case "oauth_session_mismatch":
-      return "Sign-in finished in a different Paperclip session. Stay signed in to Paperclip in this browser and try again.";
+      return "Sign-in finished in a different Paperclip session. Stay signed in to TVC in this browser and try again.";
     case "oauth_redirect_origin_unsupported":
       return "Sign-in returned to a different Paperclip address than the one you started from. Open Paperclip at its usual address and try again.";
     case "oauth_dynamic_client_registration_failed":
@@ -105,7 +105,7 @@ export function oauthFailureMessage(
     case "oauth_dcr_response_invalid":
       return "The provider returned an invalid response during automatic sign-in setup. Try again or use your own OAuth client ID.";
     case "oauth_metadata_failed":
-      return "Paperclip couldn’t read the provider’s sign-in settings. Confirm the server address or try again shortly.";
+      return "TVC couldn’t read the provider’s sign-in settings. Confirm the server address or try again shortly.";
     case "oauth_token_exchange_failed":
     case "oauth_token_endpoint_rejected":
     case "oauth_access_token_missing":

@@ -63,7 +63,7 @@ type PublicationFeedback = {
 const publicationFeedback: Record<ChatPublicationState, PublicationFeedback> = {
   awaiting_consent: {
     title: "Waiting for file consent",
-    body: "The recipient must accept the file card in Microsoft Teams. The file is not delivered yet; this send identity is kept while Paperclip waits.",
+    body: "The recipient must accept the file card in Microsoft Teams. The file is not delivered yet; this send identity is kept while TVC waits.",
     tone: "info",
   },
   published: {
@@ -83,7 +83,7 @@ const publicationFeedback: Record<ChatPublicationState, PublicationFeedback> = {
   },
   retry: {
     title: "Delivery retry scheduled",
-    body: "Paperclip will retry this publication. Your draft and retry identity are kept.",
+    body: "TVC will retry this publication. Your draft and retry identity are kept.",
     tone: "warn",
   },
   delivery_unknown: {
@@ -863,7 +863,7 @@ function ConnectedTaskComposer({
               {publicationStatusView.kind === "error" && (
                 <p role="alert" className="text-muted-foreground">
                   Delivery status could not be refreshed. Your draft is kept;
-                  Paperclip will check again without sending another update.
+                  TVC will check again without sending another update.
                 </p>
               )}
               {currentPublication.redactedError && (

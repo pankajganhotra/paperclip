@@ -54,12 +54,12 @@ const METHOD_OPTIONS: Array<{ method: MachineSignInMethod; label: string; hint: 
   {
     method: "paperclip_key",
     label: "Paperclip key (recommended)",
-    hint: "Paperclip creates a key and keeps its private half. You register the public key with the provider; nothing secret is copied.",
+    hint: "TVC creates a key and keeps its private half. You register the public key with the provider; nothing secret is copied.",
   },
   {
     method: "client_secret",
     label: "Client secret",
-    hint: "For providers that only issue a secret. Paperclip stores it securely and never shows it again.",
+    hint: "For providers that only issue a secret. TVC stores it securely and never shows it again.",
   },
 ];
 
@@ -70,7 +70,7 @@ export interface MachineSignInSetupProps {
   /** The existing app this connection belongs to, when setup was opened for one. */
   applicationId?: string | null;
   client?: MachineSignInClient;
-  /** Resume at "register the key" with a key Paperclip already created. */
+  /** Resume at "register the key" with a key TVC already created. */
   initialSetup?: MachineSignInSetupResult | null;
   initialMethod?: MachineSignInMethod;
   initialError?: string | null;
@@ -229,7 +229,7 @@ export function MachineSignInSetup({
             ))}
           </div>
           <p className="text-xs text-muted-foreground">{METHOD_OPTIONS.find((option) => option.method === method)?.hint}</p>
-          <Field id="machine-sign-in-service" label="Sign-in service" hint={`Leave blank and Paperclip asks ${host} where to sign in. Otherwise enter the address or token URL from the provider’s docs.`}>
+          <Field id="machine-sign-in-service" label="Sign-in service" hint={`Leave blank and TVC asks ${host} where to sign in. Otherwise enter the address or token URL from the provider’s docs.`}>
             <Input id="machine-sign-in-service" value={signInService} onChange={(event) => setSignInService(event.target.value)} placeholder="Found automatically" autoComplete="off" className="h-11 font-mono" />
           </Field>
           <Field id="machine-sign-in-client-id" label="Client ID" hint={method === "paperclip_key" ? "You can add this after registering the key." : undefined}>

@@ -148,7 +148,7 @@ export function AwsRoleSetup({
     <div className="space-y-5" data-testid="aws-role-setup">
       <p className="text-sm text-foreground">
         Paperclip saved this connection. Now create a role in your AWS account that trusts this connection only.
-        Paperclip stores no AWS keys: it proves who it is each time it needs access.
+        TVC stores no AWS keys: it proves who it is each time it needs access.
       </p>
 
       {error ? <InlineBanner tone="warning" title="AWS didn’t accept the connection yet">{error}</InlineBanner> : null}
@@ -216,7 +216,7 @@ export function AwsRoleSetup({
             <p className="text-sm text-muted-foreground">Your agent’s role is ready. Test the connection to finish.</p>
           ) : agentFinished && !reportedArn ? (
             <p className="text-sm text-muted-foreground">
-              Your agent finished without a role ARN Paperclip could use. Paste it under Or do it by hand.
+              Your agent finished without a role ARN TVC could use. Paste it under Or do it by hand.
             </p>
           ) : null}
 
@@ -255,7 +255,7 @@ export function AwsRoleSetup({
                     {ready.accessLevel === "read_only"
                       ? "Keep the defaults: AccessPolicyArn is ReadOnlyAccess, matching this read-only connection."
                       : "Set AccessPolicyArn to the managed policy agents should have. This connection has full access, so there is no default."}{" "}
-                    If this AWS account already has an identity provider for this Paperclip address, set
+                    If this AWS account already has an identity provider for this TVC address, set
                     CreateIdentityProvider to false. On the last page, tick the box that acknowledges the stack creates IAM
                     resources.
                   </li>
@@ -363,8 +363,8 @@ export function awsAgentSetupPrompt(setup: Extract<AwsConnectionSetup, { availab
     : "The connection has full access, so ask me which managed policy agents should have, then pass it as AccessPolicyArn. Do not pick one yourself.";
   return [
     setup.savedRoleArn
-      ? `Update the AWS IAM role ${setup.savedRoleArn} so Paperclip can connect to my AWS account again. Use the AWS CLI on this computer.`
-      : "Set up an AWS IAM role so Paperclip can connect to my AWS account. Use the AWS CLI on this computer.",
+      ? `Update the AWS IAM role ${setup.savedRoleArn} so TVC can connect to my AWS account again. Use the AWS CLI on this computer.`
+      : "Set up an AWS IAM role so TVC can connect to my AWS account. Use the AWS CLI on this computer.",
     ...(progressInstructions ? ["", progressInstructions] : []),
     "",
     "Steps:",
@@ -378,7 +378,7 @@ export function awsAgentSetupPrompt(setup: Extract<AwsConnectionSetup, { availab
     `   If it fails because the role ${setup.roleName} already exists outside this stack, do not delete it. Instead update its trust policy with \`aws iam update-assume-role-policy\` to the trust policy in the template (with this account's ID and the identity provider's ARN), make sure AWSMCPSignInOAuthAccessPolicy and the access policy are attached, and use that role's ARN in step 5.`,
     progressInstructions
       ? `5. Put the role's ARN (the stack's RoleArn output, or \`aws iam get-role --role-name ${setup.roleName} --query Role.Arn --output text\`) in your finish summary, as "Role ARN: <arn>". Paperclip fills it in from there; then I press Test connection.`
-      : `5. Give me the role's ARN (the stack's RoleArn output, or \`aws iam get-role --role-name ${setup.roleName} --query Role.Arn --output text\`), so I can paste it into Paperclip under Or do it by hand and press Test connection.`,
+      : `5. Give me the role's ARN (the stack's RoleArn output, or \`aws iam get-role --role-name ${setup.roleName} --query Role.Arn --output text\`), so I can paste it into TVC under Or do it by hand and press Test connection.`,
     "",
     "The role trusts only this one Paperclip connection, and no AWS keys are created or shared:",
     `- Identity provider: ${setup.issuer} (audience ${setup.audience})`,

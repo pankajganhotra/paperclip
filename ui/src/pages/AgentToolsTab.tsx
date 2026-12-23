@@ -74,7 +74,7 @@ function GitHubIdentitySection({
               <>
                 <p className="mt-0.5 text-sm font-medium text-foreground">Could not load GitHub identity</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Paperclip could not verify this agent&apos;s current connection. Your existing setup was not changed.
+                  TVC could not verify this agent&apos;s current connection. Your existing setup was not changed.
                 </p>
               </>
             ) : dedicatedIdentity ? (
@@ -92,7 +92,7 @@ function GitHubIdentitySection({
               <>
                 <p className="mt-0.5 text-sm font-medium text-foreground">Use responsible person&apos;s GitHub</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  At run start, Paperclip uses the personal GitHub connection of the person responsible for the task.
+                  At run start, TVC uses the personal GitHub connection of the person responsible for the task.
                 </p>
                 {personalIdentity ? (
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -569,7 +569,7 @@ export function AgentToolsTab({ agent, companyId }: { agent: AgentDetailRecord; 
         title="Effective access"
         body={
           <>
-            This is exactly the tool set Paperclip will accept for{" "}
+            This is exactly the tool set TVC will accept for{" "}
             <span className="font-medium">{agent.name}</span>. Profile and policy edits are
             reflected within ~5 seconds. The agent's prompt can narrow this list but{" "}
             <span className="font-medium">cannot expand it</span> — everything else is blocked by

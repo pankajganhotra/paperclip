@@ -1,3 +1,5 @@
+> **TVC** is our branded fork of [Paperclip](https://github.com/paperclipai/paperclip) (MIT, Copyright (c) 2025 Paperclip AI; see `LICENSE`). Package names, API paths and env variables keep the upstream names on purpose. The brand lives in `packages/shared/src/brand.ts`.
+
 <p align="center">
   <img src="doc/assets/banner.jpg" alt="Paperclip is the app people use to manage AI agents for work." width="720" />
 </p>

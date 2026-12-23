@@ -48,8 +48,8 @@ describe("compactAdjacentErrors", () => {
   });
 
   it.each([
-    "Paperclip tried to start this task again, but it still could not start. Press Retry to start it again.",
-    "Paperclip tried to continue this task again, but it still could not continue after 3 tries. Press Retry to start it again from the saved work.",
+    "TVC tried to start this task again, but it still could not start. Press Retry to start it again.",
+    "TVC tried to continue this task again, but it still could not continue after 3 tries. Press Retry to start it again from the saved work.",
   ])("recognizes the current recovery notice: %s", (text) => {
     const titled = { ...recovery, text, presentation: { ...recovery.presentation!, title: "Task could not continue" } };
     expect(compactAdjacentErrors([failed, titled]).items).toEqual([titled]);

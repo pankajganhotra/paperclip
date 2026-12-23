@@ -134,10 +134,10 @@ function oauthConnectResult(
 }
 
 function dcrRejectedError(connectionId?: string) {
-  return Object.assign(new Error("The authorization server rejected Paperclip's callback URL."), {
+  return Object.assign(new Error("The authorization server rejected TVC's callback URL."), {
     status: 502,
     body: {
-      error: "The authorization server rejected Paperclip's callback URL.",
+      error: "The authorization server rejected TVC's callback URL.",
       details: {
         code: "oauth_dynamic_client_registration_failed",
         providerError: "invalid_redirect_uri",
@@ -234,8 +234,8 @@ describe("ConnectionSetupFlow — generic MCP OAuth recovery and draft resume", 
     await settle();
 
     expect(fixture.startOAuth).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain("This server didn't allow Paperclip's callback URL");
-    expect(container.textContent).not.toContain("Paperclip is temporarily unavailable");
+    expect(container.textContent).toContain("This server didn't allow TVC's callback URL");
+    expect(container.textContent).not.toContain("TVC is temporarily unavailable");
     expect(container.textContent).toContain(CALLBACK_URL);
 
     const clientIdInput = container.querySelector<HTMLInputElement>("#generic-mcp-client-id");
@@ -272,7 +272,7 @@ describe("ConnectionSetupFlow — generic MCP OAuth recovery and draft resume", 
     });
     await settle();
 
-    expect(container.textContent).toContain("This server didn't allow Paperclip's callback URL");
+    expect(container.textContent).toContain("This server didn't allow TVC's callback URL");
 
     // Expand access defaults and switch from "Any human in the organization" (organization) to "Just me" (user).
     await act(async () => {

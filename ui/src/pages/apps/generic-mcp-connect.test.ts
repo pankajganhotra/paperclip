@@ -76,7 +76,7 @@ describe("defaultGenericMcpName", () => {
       .toBe("example.test/mcp");
   });
 
-  it("names another Paperclip after the instance it reaches, distinctive part first", () => {
+  it("names another TVC after the instance it reaches, distinctive part first", () => {
     expect(defaultGenericMcpName("https://acme.paperclip.app/mcp/paperclip")).toBe("acme Paperclip");
     expect(defaultGenericMcpName("http://localhost:3101/mcp/paperclip")).toBe("localhost-3101 Paperclip");
   });
@@ -110,7 +110,7 @@ describe("genericConnectGuidance", () => {
   it("explains callback URL rejection during automatic sign-in setup and focuses browser sign-in client fields", () => {
     const guidance = genericConnectGuidance(
       "oauth_dynamic_client_registration_failed",
-      "The authorization server rejected Paperclip's callback URL.",
+      "The authorization server rejected TVC's callback URL.",
       { providerError: "invalid_redirect_uri", upstreamStatus: 400 },
     );
     expect(guidance.focus).toBe("oauth_client");
@@ -122,7 +122,7 @@ describe("genericConnectGuidance", () => {
   it("handles other DCR provider errors, transient HTTP statuses, and manual client codes clearly", () => {
     const metadataRejected = genericConnectGuidance(
       "oauth_dynamic_client_registration_failed",
-      "The authorization server rejected Paperclip's registration metadata.",
+      "The authorization server rejected TVC's registration metadata.",
       { providerError: "invalid_client_metadata", upstreamStatus: 400 },
     );
     expect(metadataRejected.focus).toBe("oauth_client");
@@ -199,7 +199,7 @@ describe("genericConnectGuidance", () => {
 
   it("does not ask the operator to resolve an internal name conflict", () => {
     const guidance = genericConnectGuidance("tool_access_name_conflict", null);
-    expect(guidance).toMatchObject({ title: "Paperclip couldn’t name this connection", focus: "none" });
+    expect(guidance).toMatchObject({ title: "TVC couldn’t name this connection", focus: "none" });
     expect(guidance.body).not.toContain("different name");
   });
 

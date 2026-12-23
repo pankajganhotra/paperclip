@@ -346,7 +346,7 @@ function providerLabel(providers: SecretProviderDescriptor[] | undefined, id: Se
   return providers?.find((p) => p.id === id)?.label ?? id.replaceAll("_", " ");
 }
 
-/** The provider as a person would name it: Paperclip's own storage is not "local encrypted". */
+/** The provider as a person would name it: TVC's own storage is not "local encrypted". */
 function vaultKindLabel(providers: SecretProviderDescriptor[] | undefined, id: SecretProvider) {
   return id === "local_encrypted" ? "Paperclip-encrypted" : providerLabel(providers, id);
 }
@@ -371,7 +371,7 @@ function normalizeUserSecretKeyForPreview(input: string) {
 
 
 function modeLabel(managedMode: SecretManagedMode) {
-  return managedMode === "paperclip_managed" ? "Paperclip-managed" : "Linked external";
+  return managedMode === "paperclip_managed" ? "TVC-managed" : "Linked external";
 }
 
 function modeDescription(managedMode: SecretManagedMode, canWriteExternalValue = false) {
@@ -499,7 +499,7 @@ export function getCreateProviderBlockReason(
 ) {
   if (!provider) return "Select a provider.";
   if (mode === "managed" && provider.supportsManagedValues === false) {
-    return `${provider.label} does not support Paperclip-managed secret values.`;
+    return `${provider.label} does not support TVC-managed secret values.`;
   }
   if (mode === "external" && provider.supportsExternalReferences === false) {
     return `${provider.label} does not support linked external references.`;
@@ -513,7 +513,7 @@ export function getCreateProviderBlockReason(
     if (selectedProviderConfigReady) return null;
     if (selectedProviderConfigBlockReason) return selectedProviderConfigBlockReason;
     const healthEntry = healthEntryForProvider(health, provider.id);
-    const deploymentMessage = `${provider.label} is not set up on this Paperclip server.`;
+    const deploymentMessage = `${provider.label} is not set up on this TVC server.`;
     const nextStep = " Choose a vault that is ready, or ask your administrator to set it up.";
     return healthEntry?.message
       ? `${deploymentMessage}${nextStep} ${healthEntry.message}`
@@ -536,9 +536,9 @@ export function getProviderConfigBlockReason(
 ) {
   if (!config) return null;
   if (config.status === "disabled") return "This vault is disabled.";
-  if (config.status === "coming_soon") return "Paperclip can't store or read secrets in this vault yet.";
+  if (config.status === "coming_soon") return "TVC can't store or read secrets in this vault yet.";
   if (config.healthStatus === "error") {
-    return config.healthMessage ?? "Paperclip couldn't reach this vault.";
+    return config.healthMessage ?? "TVC couldn't reach this vault.";
   }
   return null;
 }
@@ -663,7 +663,7 @@ export function parseEnvAssignment(text: string): { name: string; value: string 
 }
 
 function providerVaultLabel(configs: CompanySecretProviderConfig[], id: string | null | undefined) {
-  if (!id) return "Paperclip's default";
+  if (!id) return "TVC's default";
   return configs.find((config) => config.id === id)?.displayName ?? "Unknown vault";
 }
 
@@ -1540,7 +1540,7 @@ export function Secrets() {
   });
 
   const enableVaultMutation = useMutation({
-    // Providers Paperclip can't use yet only accept their draft status back.
+    // Providers TVC can't use yet only accept their draft status back.
     mutationFn: (id: string) => {
       const provider = providerConfigs.find((config) => config.id === id)?.provider;
       return secretsApi.updateProviderConfig(id, {
@@ -1560,7 +1560,7 @@ export function Secrets() {
     onSuccess: (removed) => {
       pushToast({
         title: "Vault removed",
-        body: `${removed.displayName} was removed from Paperclip only.`,
+        body: `${removed.displayName} was removed from TVC only.`,
         tone: "info",
       });
       setRemoveVaultConfirm(null);
@@ -2051,7 +2051,7 @@ export function Secrets() {
         : agentUsage.byUserSecretKey.get(row.definition.key)) ?? EMPTY_AGENTS
     );
   }
-  /** Named only when the value lives somewhere other than Paperclip's own storage. */
+  /** Named only when the value lives somewhere other than TVC's own storage. */
   function secretVaultLine(secret: CompanySecret) {
     const config = secret.providerConfigId
       ? providerConfigs.find((candidate) => candidate.id === secret.providerConfigId) ?? null
@@ -2972,7 +2972,7 @@ export function Secrets() {
                     ? createValueError
                     : createVaultOptions.length > 1
                       ? "After saving it can be replaced, never viewed."
-                      : "Encrypted and stored in Paperclip. After saving it can be replaced, never viewed."}
+                      : "Encrypted and stored in TVC. After saving it can be replaced, never viewed."}
                 </p>
                 {awsManagedPathPreview ? (
                   <p className="text-xs text-muted-foreground">
@@ -3267,7 +3267,7 @@ export function Secrets() {
             <DialogDescription>
               {vaultForm.provider === "aws_secrets_manager"
                 ? "Paperclip connects with the AWS role its server runs as. No access keys are stored."
-                : "Only settings are saved here. Credentials stay with Paperclip's server."}
+                : "Only settings are saved here. Credentials stay with TVC's server."}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -3322,7 +3322,7 @@ export function Secrets() {
               <p className="text-sm text-muted-foreground">
                 {vaultForm.status === "disabled"
                   ? "This vault is disabled. Enable it from the vault's menu to use it for secrets."
-                  : `${providerLabel(providers, vaultForm.provider)} vaults can be saved, but Paperclip can't store or read secrets in them yet.`}
+                  : `${providerLabel(providers, vaultForm.provider)} vaults can be saved, but TVC can't store or read secrets in them yet.`}
               </p>
             ) : (
               <label className="flex items-start gap-2.5 text-sm">
@@ -3411,7 +3411,7 @@ export function Secrets() {
                 ? "Agents get the new value from their next run. The old one is kept as an earlier version."
                 : rotateMode === "reference"
                   ? "Points Paperclip at a different secret in your vault. The value in the vault is not changed."
-                  : "Writes the new value to the secret in your vault. Everything that reads that secret gets it, inside and outside Paperclip."}
+                  : "Writes the new value to the secret in your vault. Everything that reads that secret gets it, inside and outside TVC."}
             </DialogDescription>
           </DialogHeader>
           {selectedSecret && secretSupportsExternalValueWrite(selectedSecret) ? (
@@ -3574,7 +3574,7 @@ export function Secrets() {
           <DialogHeader>
             <DialogTitle>Remove {removeVaultConfirm?.displayName}</DialogTitle>
             <DialogDescription>
-              This removes the vault from Paperclip only.{" "}
+              This removes the vault from TVC only.{" "}
               {removeVaultConfirm?.provider === "aws_secrets_manager"
                 ? "Nothing is deleted in AWS."
                 : "Nothing is deleted in the vault itself."}{" "}
@@ -3810,7 +3810,7 @@ export function ProviderVaultsTab({
   const orderedConfigs = PROVIDER_ORDER.flatMap((providerId) =>
     providerConfigs.filter((config) => config.provider === providerId),
   );
-  // New secrets start in Paperclip's own storage unless the organization has a
+  // New secrets start in TVC's own storage unless the organization has a
   // usable Paperclip-encrypted vault, which then takes over as the default.
   const effectiveLocalDefaultId = getSelectableProviderConfig(providerConfigs, "local_encrypted")?.id ?? null;
   const builtInCount = secretCounts?.get("built-in:local_encrypted") ?? 0;
@@ -3935,7 +3935,7 @@ function ProviderVaultCard({
           <p className="text-xs text-muted-foreground">
             {config.status === "disabled"
               ? "Secrets can't be stored in or read from this vault while it is disabled."
-              : "Paperclip can't store or read secrets here yet."}
+              : "TVC can't store or read secrets here yet."}
           </p>
         ) : blockReason ? (
           <div className="flex flex-col gap-1 text-sm text-destructive" role="alert">
@@ -4111,7 +4111,7 @@ function AwsProviderVaultDiscoveryPanel({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Check access</p>
           <p className="text-xs text-muted-foreground">
-            Looks at secret names and tags in this region to confirm Paperclip can reach it and to suggest naming
+            Looks at secret names and tags in this region to confirm TVC can reach it and to suggest naming
             settings. Values are not read.
           </p>
         </div>

@@ -16,7 +16,7 @@ import { safeExternalHttpUrl } from "../../lib/safe-url";
  */
 
 export type McpAppDisplayMode = "inline" | "fullscreen";
-/** Display modes Paperclip can show a view in. Picture-in-picture is not supported. */
+/** Display modes TVC can show a view in. Picture-in-picture is not supported. */
 export const MCP_APP_HOST_DISPLAY_MODES: readonly McpAppDisplayMode[] = ["inline", "fullscreen"];
 
 export type McpAppContainerDimensions =

@@ -15,7 +15,7 @@ import type { TaskChatToolItem } from "./task-chat-model";
 
 /**
  * Live progress for a running connected-app tool call. The provider streams
- * MCP progress to Paperclip, which publishes it on the run's live events and
+ * MCP progress to TVC, which publishes it on the run's live events and
  * saves the latest on the call (read once, for a reload mid-call).
  */
 

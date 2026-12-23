@@ -110,7 +110,7 @@ export function SubscriptionCostCard({ companyId, report, error, onChanged }: {
             {account.canEdit && <div><Button variant="outline" size="sm" onClick={() => setEditing(account)}>Edit price</Button></div>}
           </div>)}
           {!!report?.unattributedSubscription.eventCount && <p className="text-xs text-muted-foreground">Some subscription usage has no recorded account. It is included in the subscription token total.</p>}
-          <p className="text-xs text-muted-foreground">Monthly fees cover the whole account, including use outside Paperclip. They are separate from recorded charges and agent budgets. Currencies are totaled separately.</p>
+          <p className="text-xs text-muted-foreground">Monthly fees cover the whole account, including use outside TVC. They are separate from recorded charges and agent budgets. Currencies are totaled separately.</p>
         </div>}
       </DialogContent>
     </Dialog>

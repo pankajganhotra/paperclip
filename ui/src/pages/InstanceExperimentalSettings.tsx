@@ -335,7 +335,7 @@ export function InstanceExperimentalSettings() {
 
         <ExperimentalToggleCard
           title="Built-in Agents"
-          description="Show Paperclip-managed built-in agent surfaces, including built-in roster badges, the Built-in agents tab, and built-in agent setup controls."
+          description="Show TVC-managed built-in agent surfaces, including built-in roster badges, the Built-in agents tab, and built-in agent setup controls."
           checked={enableBuiltInAgents}
           onCheckedChange={(checked) => toggleMutation.mutate({ enableBuiltInAgents: checked })}
           disabled={toggleMutation.isPending}
@@ -431,7 +431,7 @@ export function InstanceExperimentalSettings() {
 
         <ExperimentalToggleCard
           title="Durable app actions (MCP Tasks)"
-          description="Let connected apps run long actions, such as CI runs or deploys, as tasks Paperclip keeps track of. If an action outlasts a call, a restart, or a deploy, the agent collects the result later and the work is never started twice."
+          description="Let connected apps run long actions, such as CI runs or deploys, as tasks TVC keeps track of. If an action outlasts a call, a restart, or a deploy, the agent collects the result later and the work is never started twice."
           footnote="Applies to apps that support MCP Tasks. Turning this off stops new tasks; apps then answer as before."
           checked={experimentalQuery.data?.enableMcpTasks === true}
           onCheckedChange={(checked) => toggleMutation.mutate({ enableMcpTasks: checked })}
@@ -444,7 +444,7 @@ export function InstanceExperimentalSettings() {
         <ExperimentalToggleCard
           title="Google Antigravity swarm"
           description="Start a comment on a Google Antigravity agent's task with /swarm to run its native swarm: a coordinator, helpers and a checker that work together in the task folder."
-          footnote="Local computers with a Google sign-in only. Helper actions are approved automatically. Paperclip does not sandbox the helpers: their shell commands can write outside the task folder, for example in temp directories."
+          footnote="Local computers with a Google sign-in only. Helper actions are approved automatically. TVC does not sandbox the helpers: their shell commands can write outside the task folder, for example in temp directories."
           checked={experimentalQuery.data?.enableAntigravitySwarm === true}
           onCheckedChange={(checked) => toggleMutation.mutate({ enableAntigravitySwarm: checked })}
           disabled={toggleMutation.isPending}

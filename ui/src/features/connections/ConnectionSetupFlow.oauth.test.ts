@@ -346,7 +346,7 @@ describe("connection intent OAuth failure reasons", () => {
     expect(oauthFailureMessage(code)).toMatch(/took too long/);
   });
 
-  it("explains a sign-in finished in another Paperclip session", () => {
+  it("explains a sign-in finished in another TVC session", () => {
     expect(oauthFailureMessage("oauth_session_mismatch")).toMatch(/different Paperclip session/);
   });
 

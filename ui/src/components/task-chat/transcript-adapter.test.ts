@@ -650,7 +650,7 @@ describe("transcriptToTaskChatItems protocol surfaces", () => {
     expect(providerActivityPresentation(item)).toMatchObject({
       runningLabel: "Searching tasks",
       completedLabel: "Searched tasks",
-      // Paperclip's own tools need no source, and raw tool names are never shown.
+      // TVC's own tools need no source, and raw tool names are never shown.
       detail: "Searching the task index",
     });
   });
@@ -1035,7 +1035,7 @@ describe("buildActivityPhases provider summaries", () => {
       providerTool("block", "paperclip_block", "edit", "paperclip"),
     ];
     expect(buildActivityPhases(items, false)[0]?.summary).toBe(
-      "Searched available tools 6 times, read from Paperclip 3 times, used Paperclip 3 times",
+      "Searched available tools 6 times, read from TVC 3 times, used Paperclip 3 times",
     );
   });
 });

@@ -185,8 +185,8 @@ function dynamicClientRegistrationGuidance(
   const upstreamStatus = details?.upstreamStatus ?? null;
   if (providerError === "invalid_redirect_uri") {
     return {
-      title: "This server didn't allow Paperclip's callback URL",
-      body: "The server rejected Paperclip's callback URL during automatic sign-in setup. Some servers only allow approved clients or require registering an app first. Ask the provider to allowlist the callback URL below, or enter your own client ID under Browser sign-in.",
+      title: "This server didn't allow TVC's callback URL",
+      body: "The server rejected TVC's callback URL during automatic sign-in setup. Some servers only allow approved clients or require registering an app first. Ask the provider to allowlist the callback URL below, or enter your own client ID under Browser sign-in.",
       focus: "oauth_client",
     };
   }
@@ -197,7 +197,7 @@ function dynamicClientRegistrationGuidance(
   ) {
     return {
       title: "This server rejected automatic sign-in setup",
-      body: "The server rejected Paperclip's automatic sign-in registration details. Register Paperclip in the provider's settings using the callback URL below, then enter your client ID under Browser sign-in.",
+      body: "The server rejected TVC's automatic sign-in registration details. Register Paperclip in the provider's settings using the callback URL below, then enter your client ID under Browser sign-in.",
       focus: "oauth_client",
     };
   }
@@ -249,7 +249,7 @@ export function genericConnectGuidance(
   message: string | null | undefined,
   details?: GenericConnectFailureDetails,
 ): GenericConnectGuidance {
-  const fallback = message?.trim() || "Paperclip couldn't connect to that address. Check it and try again.";
+  const fallback = message?.trim() || "TVC couldn't connect to that address. Check it and try again.";
   switch (code) {
     case "mcp_remote_url_missing":
     case "mcp_remote_url_invalid":
@@ -261,7 +261,7 @@ export function genericConnectGuidance(
     case "remote_http_private_endpoint":
       return {
         title: "That address is inside a private network",
-        body: "This Paperclip is reachable from the internet, so it won't call addresses on your local network. Use the server's public address instead.",
+        body: "This TVC is reachable from the internet, so it won't call addresses on your local network. Use the server's public address instead.",
         focus: "url",
       };
     case "remote_http_dns_failed":
@@ -279,20 +279,20 @@ export function genericConnectGuidance(
       };
     case "mcp_header_rejected":
       return {
-        title: "Paperclip can't send that header",
+        title: "TVC can't send that header",
         body: fallback,
         focus: "credentials",
       };
     case "tool_access_name_conflict":
       return {
-        title: "Paperclip couldn’t name this connection",
+        title: "TVC couldn’t name this connection",
         body: "Try connecting again.",
         focus: "none",
       };
     case "oauth_challenge":
       return {
         title: "This server wants a credential",
-        body: "It asked us to authenticate but didn't offer a sign-in Paperclip can complete on its own. Add the key or headers its docs list below.",
+        body: "It asked us to authenticate but didn't offer a sign-in TVC can complete on its own. Add the key or headers its docs list below.",
         focus: "credentials",
       };
     case "oauth_dynamic_client_registration_failed":
@@ -300,7 +300,7 @@ export function genericConnectGuidance(
     case "oauth_dcr_response_invalid":
       return {
         title: "The server returned invalid sign-in setup data",
-        body: "The server answered Paperclip's automatic sign-in setup with an unusable response. Register Paperclip in the provider's settings using the callback URL below, then enter your client ID under Browser sign-in.",
+        body: "The server answered TVC's automatic sign-in setup with an unusable response. Register Paperclip in the provider's settings using the callback URL below, then enter your client ID under Browser sign-in.",
         focus: "oauth_client",
       };
     case "oauth_dcr_not_supported":
@@ -315,7 +315,7 @@ export function genericConnectGuidance(
       };
     case "oauth_pkce_s256_required":
       return {
-        title: "This server's sign-in isn't compatible with Paperclip",
+        title: "This server's sign-in isn't compatible with TVC",
         body: "The server doesn't advertise the security option Paperclip requires for browser sign-in. Check whether it supports a key or custom headers instead.",
         focus: "credentials",
       };
@@ -336,7 +336,7 @@ export function genericConnectGuidance(
     case "oauth_access_token_missing":
       return {
         title: "The server didn't finish granting access",
-        body: "Sign-in reached the server, but it didn't return an access token Paperclip could use. Try again, or check that your account allows this app.",
+        body: "Sign-in reached the server, but it didn't return an access token TVC could use. Try again, or check that your account allows this app.",
         focus: "none",
       };
     case "mcp_remote_http_error":
@@ -351,8 +351,8 @@ export function genericConnectGuidance(
     case "oauth_redirect_origin_unsupported":
     case "oauth_redirect_uri_invalid":
       return {
-        title: "This Paperclip needs a public HTTPS address first",
-        body: "Sign-in sends the operator back to Paperclip, so this instance has to be reachable over HTTPS. Ask your Paperclip admin to configure it.",
+        title: "This TVC needs a public HTTPS address first",
+        body: "Sign-in sends the operator back to TVC, so this instance has to be reachable over HTTPS. Ask your TVC admin to configure it.",
         focus: "deployment",
       };
     case "runtime_error":
@@ -363,7 +363,7 @@ export function genericConnectGuidance(
       };
     default:
       return {
-        title: "Paperclip couldn't connect",
+        title: "TVC couldn't connect",
         body: fallback,
         focus: "none",
       };
@@ -418,7 +418,7 @@ export interface GenericConnectPayload {
  * `authMode` is only sent when the operator made an explicit choice under Advanced
  * authentication; the simple path leaves it off so the server probes and decides.
  * Header values become `headers.<Name>` credential paths, which the server turns
- * into Paperclip secrets — nothing here ever puts a value in the config.
+ * into TVC secrets — nothing here ever puts a value in the config.
  */
 export function genericConnectPayload(draft: GenericConnectDraft): GenericConnectPayload {
   const credentialValues: Record<string, string> = {};

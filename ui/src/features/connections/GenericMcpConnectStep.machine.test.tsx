@@ -87,7 +87,7 @@ describe("Browser sign-in callback URL and client fields in the custom server st
     const callbackUrl = "https://paperclip.example.test/api/tools/oauth/callback";
     const guidance = genericConnectGuidance(
       "oauth_dynamic_client_registration_failed",
-      "The authorization server rejected Paperclip's callback URL.",
+      "The authorization server rejected TVC's callback URL.",
       { providerError: "invalid_redirect_uri", upstreamStatus: 400 },
     );
     await act(async () => {

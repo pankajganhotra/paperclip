@@ -679,7 +679,7 @@ function ChatSdkEndpointSetup() {
         {endpoint && step === tryStep && provider === "speko" && (
           <div className="space-y-5">
             <h1 className="text-xl font-bold">Test your Speko voice connection</h1>
-            <p className="text-sm text-muted-foreground">Ask the agent to do some work, add a spoken follow-up, and listen for its result. Accepted work stays in Paperclip when you end the call.</p>
+            <p className="text-sm text-muted-foreground">Ask the agent to do some work, add a spoken follow-up, and listen for its result. Accepted work stays in TVC when you end the call.</p>
             <NativeVoiceConversation companyId={endpoint.companyId} endpointId={endpoint.id} agentName={selectedAgent?.name ?? endpoint.assignedAgentName} />
             <SetupWizardFooter onSaveExit={() => navigate("/apps")}>
               <Button variant="outline" disabled={testConnection.isPending || finishSpekoWithoutTest.isPending} onClick={() => finishSpekoWithoutTest.mutate()}>{finishSpekoWithoutTest.isPending ? "Finishing…" : "Skip test & finish"}</Button>
@@ -977,7 +977,7 @@ function ProviderConnectStep({
           <p className="mt-1 text-sm text-muted-foreground">
             {repairing
               ? "Reconnect verifies this same Discord application and server installation. It does not add or remove the bot from the server. Leave fields blank to reuse saved credentials."
-              : "Create one dedicated Discord application and bot for this Paperclip agent."}
+              : "Create one dedicated Discord application and bot for this TVC agent."}
           </p>
         </div>
       <ol className="list-decimal space-y-2 pl-5 text-sm">
@@ -1061,7 +1061,7 @@ function ProviderConnectStep({
           </li>
         </ol>
         <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-          Paperclip works with Telegram&apos;s default bot privacy mode and
+          TVC works with Telegram&apos;s default bot privacy mode and
           registers its command menu automatically. In a group, ordinary
           mentions are not delivered to bots: start or continue work with{" "}
           <code>/task@bot_username &lt;request&gt;</code>, or reply directly to
@@ -1076,7 +1076,7 @@ function ProviderConnectStep({
         {field("botToken", "Bot token")}
         {(!endpoint.setup?.webhookUrl || automaticSlack && !endpoint.setup?.slackOAuthCallbackUri?.startsWith("https://")) && (
           <p className="text-sm text-destructive">
-            Configure a public HTTPS URL for this Paperclip instance before
+            Configure a public HTTPS URL for this TVC instance before
             connecting Telegram.
           </p>
         )}
@@ -1267,7 +1267,7 @@ function ProviderConnectStep({
           the manifest with your app icons.
         </p>
         <p className="text-sm text-muted-foreground">
-          Paperclip does not use Teams single sign-on in this release. The
+          TVC does not use Teams single sign-on in this release. The
           copied <code>webApplicationInfo</code> entry only associates the RSC
           permissions with the same Entra Application ID. Its nonempty resource
           is an RSC placeholder; you do not need to register an Entra
@@ -1276,7 +1276,7 @@ function ProviderConnectStep({
         <p className="text-sm text-muted-foreground">
           The two application RSC permissions let the bot receive every message,
           without an @mention, in each team or group chat where it is installed.
-          Paperclip retains and acts only on messages admitted by your Paperclip
+          Paperclip retains and acts only on messages admitted by your TVC
           reach and access rules. Make this provider access clear in the app
           description shown to installers.
         </p>
@@ -1289,7 +1289,7 @@ function ProviderConnectStep({
         </p>
         {!endpoint.setup?.messagingEndpoint && (
           <p className="text-sm text-destructive">
-            Configure a public HTTPS URL for this Paperclip instance before
+            Configure a public HTTPS URL for this TVC instance before
             connecting Microsoft Teams.
           </p>
         )}
@@ -1325,7 +1325,7 @@ function ProviderConnectStep({
           <p className="mt-1 text-sm text-muted-foreground">
             {repairing
               ? "Reconnect verifies this same App and installation, then updates its webhook URL, secret, and secure delivery settings. It does not reinstall the App or change repository access. Leave App ID and private key blank to reuse saved credentials. Keep Webhooks · Active enabled in GitHub; send a test conversation after reconnecting."
-              : "Configure its webhook and permissions, then verify the App with Paperclip."}
+              : "Configure its webhook and permissions, then verify the App with TVC."}
           </p>
         </div>
         {!repairing && (
@@ -1496,14 +1496,14 @@ function ProviderConnectStep({
                 </Button>
               </div>
               <p className="text-sm text-muted-foreground">
-                Copy this value now. Paperclip will not show it again.
+                Copy this value now. TVC will not show it again.
               </p>
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
               {endpoint.setup?.webhookSecretConfigured
                 ? "A webhook secret is configured and cannot be shown again."
-                : "Generate the secret in Paperclip, then paste it into the GitHub App."}
+                : "Generate the secret in TVC, then paste it into the GitHub App."}
             </p>
           )}
           <div>
@@ -1540,7 +1540,7 @@ function ProviderConnectStep({
         </div>
         {(!endpoint.setup?.webhookUrl || automaticSlack && !endpoint.setup?.slackOAuthCallbackUri?.startsWith("https://")) && (
           <p className="text-sm text-destructive">
-            Configure a public HTTPS URL for this Paperclip instance before
+            Configure a public HTTPS URL for this TVC instance before
             connecting GitHub.
           </p>
         )}
@@ -1573,7 +1573,7 @@ function ProviderConnectStep({
       <div className="space-y-5">
         <div>
           <h1 className="text-xl font-bold">{automaticSlack ? "Send a message to your agent" : "Verify Slack connection"}</h1>
-          {!automaticSlack && <p className="mt-1 text-sm text-muted-foreground">Slack needs to confirm that it can reach your Paperclip instance.</p>}
+          {!automaticSlack && <p className="mt-1 text-sm text-muted-foreground">Slack needs to confirm that it can reach your TVC instance.</p>}
         </div>
         {automaticSlack ? <Button asChild variant="outline"><a href={slackConversationUrl(endpoint, identitySettled ? userId : null)} target="_blank" rel="noopener noreferrer">Open Slack <ExternalLink className="size-4" /></a></Button> : slackRequestUrlInstructions}
         {endpoint.setup?.webhookVerifiedAt ? (
@@ -1613,7 +1613,7 @@ function ProviderConnectStep({
           <div className="space-y-1">
             <p className="text-sm font-semibold">Public HTTPS URL required</p>
             <p className="text-sm">
-              Slack needs a public HTTPS URL to send messages to Paperclip.
+              Slack needs a public HTTPS URL to send messages to TVC.
               Configure one for this instance before creating or connecting your Slack app.
             </p>
             <a
@@ -1886,7 +1886,7 @@ function TryStep({
             ? {
                 tone: "warning" as const,
                 title: "Link the account you’re testing",
-                body: `An observed external account is unlinked, and isolated guest work is off, so it cannot safely start ${agentName}. Link the account in Access, then ${freshConversationInstruction}; Paperclip does not replay the refused request.`,
+                body: `An observed external account is unlinked, and isolated guest work is off, so it cannot safely start ${agentName}. Link the account in Access, then ${freshConversationInstruction}; TVC does not replay the refused request.`,
               }
             : {
                 tone: "info" as const,

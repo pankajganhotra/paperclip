@@ -457,7 +457,7 @@ export function RoutineVariablesHint() {
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
                   {"{{variable_name}}"}
                 </code>{" "}
-                anywhere in the title or instructions. Paperclip detects each placeholder, lists it
+                anywhere in the title or instructions. TVC detects each placeholder, lists it
                 under <span className="font-medium text-foreground">Variables</span>, and prompts
                 for a value before each run.
               </p>

@@ -224,7 +224,7 @@ function secretNoun(count: number) {
   return count === 1 ? "secret" : "secrets";
 }
 
-const DEFAULT_FAILURE_REASON = "Paperclip could not link this secret.";
+const DEFAULT_FAILURE_REASON = "TVC could not link this secret.";
 
 function normalizeDraftKey(input: string): string {
   return input
@@ -432,7 +432,7 @@ export function ImportFromVaultDialog({
       } else {
         toast.pushToast({
           title: result.errorCount > 0 ? "Some secrets were not imported" : "Import complete",
-          body: `${result.importedCount} imported · ${result.skippedCount} already in Paperclip · ${result.errorCount} failed`,
+          body: `${result.importedCount} imported · ${result.skippedCount} already in TVC · ${result.errorCount} failed`,
           tone: result.errorCount > 0 ? "warn" : "success",
         });
       }
@@ -613,10 +613,10 @@ export function ImportFromVaultDialog({
     step === "select"
       ? "Paperclip links to the secrets you pick. Their values stay in your vault."
       : step === "review"
-        ? "These are the names your team and agents will see in Paperclip."
+        ? "These are the names your team and agents will see in TVC."
         : importedTotal > 0
           ? "They are linked to your vault and ready to use."
-          : "These secrets were already in Paperclip.";
+          : "These secrets were already in TVC.";
 
   const blockedMessage =
     !attempted || importing
@@ -918,7 +918,7 @@ function SelectStep(props: SelectStepProps) {
         <p className="py-6 text-center text-sm text-muted-foreground">
           {debouncedQuery
             ? `Nothing in ${vaultName} matches “${debouncedQuery}”.`
-            : `Paperclip can't see any secrets in ${vaultName}.`}
+            : `TVC can't see any secrets in ${vaultName}.`}
         </p>
       ) : (
         <div
@@ -976,7 +976,7 @@ function SelectStep(props: SelectStepProps) {
                     )}
                   </span>
                   {!candidate.importable && (
-                    <span className="shrink-0 text-xs">Already in Paperclip</span>
+                    <span className="shrink-0 text-xs">Already in TVC</span>
                   )}
                   <span className="w-24 shrink-0 text-sm tabular-nums text-muted-foreground">
                     {formatRelativeShort(lastChanged)}
@@ -1025,10 +1025,10 @@ function PreviewError({
         <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
           {isPermission
-            ? "AWS denied access. Paperclip's role can't list the secrets in this vault."
+            ? "AWS denied access. TVC's role can't list the secrets in this vault."
             : isThrottling
               ? "AWS is limiting requests right now. Wait a moment, then try again."
-              : "Paperclip couldn't load the secrets in this vault."}{" "}
+              : "TVC couldn't load the secrets in this vault."}{" "}
           {isPermission && onManageVaults && (
             <button type="button" className="underline underline-offset-4" onClick={onManageVaults}>
               Fix it in Vaults
@@ -1110,7 +1110,7 @@ function ReviewStep({
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             {importedCount} imported.{" "}
-            {skippedCount > 0 && `${skippedCount} already in Paperclip. `}
+            {skippedCount > 0 && `${skippedCount} already in TVC. `}
             {failedCount > 0 &&
               `${failedCount} could not be linked and ${failedCount === 1 ? "is" : "are"} listed below.`}
           </span>
@@ -1266,7 +1266,7 @@ function ReviewStep({
   );
 }
 
-/** Rows that need no more attention: imported, or skipped because Paperclip already had them. */
+/** Rows that need no more attention: imported, or skipped because TVC already had them. */
 function ResultList({ rows }: { rows: RemoteSecretImportRowResult[] }) {
   return (
     <ul
@@ -1285,7 +1285,7 @@ function ResultList({ rows }: { rows: RemoteSecretImportRowResult[] }) {
             {row.key}
           </span>
           <span className="text-xs text-muted-foreground">
-            {row.status === "imported" ? "Imported" : (row.reason ?? "Already in Paperclip")}
+            {row.status === "imported" ? "Imported" : (row.reason ?? "Already in TVC")}
           </span>
         </li>
       ))}

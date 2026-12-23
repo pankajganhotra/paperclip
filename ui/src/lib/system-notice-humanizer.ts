@@ -75,7 +75,7 @@ export function humanizeSystemNotice(input: {
     };
   }
   if (body.includes("no live execution path")
-    || /^Paperclip tried to (?:start|continue) this task again\b/.test(body.trim())) {
+    || /^TVC tried to (?:start|continue) this task again\b/.test(body.trim())) {
     const owner = recoveryOwnerName(body);
     return {
       title: owner

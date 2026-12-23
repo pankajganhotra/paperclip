@@ -17,7 +17,7 @@ export function availableToolConnectionMethods(entry: AppDefinition): Connection
   return getAvailableConnectionMethods(entry).filter((method) => (method.purpose ?? "tool") !== "channel");
 }
 
-/** A single sign-in method that Paperclip can start on its own, with nothing to fill in first. */
+/** A single sign-in method that TVC can start on its own, with nothing to fill in first. */
 export function canUseAutomaticOAuthFastPath(entry: AppDefinition | null | undefined): boolean {
   if (!entry) return false;
   const methods = availableToolConnectionMethods(entry);

@@ -64,11 +64,11 @@ export function webhookAgentInstructions(
   return [
     ...common,
     ...auth,
-    "The webhook in Paperclip shows whether the event arrived and authentication passed.",
+    "The webhook in TVC shows whether the event arrived and authentication passed.",
     ...(setupPending
       ? [
           "During setup, deliveries only test the connection. They do not start the routine or create a task.",
-          "Finish in Paperclip to enable this webhook for future events. Test events are not replayed.",
+          "Finish in TVC to enable this webhook for future events. Test events are not replayed.",
         ]
       : [
           "This webhook is enabled. Deliveries can start the routine and create tasks.",

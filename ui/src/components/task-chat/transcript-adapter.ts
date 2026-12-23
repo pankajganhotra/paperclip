@@ -1988,8 +1988,8 @@ function phaseSummary(
         case "paperclip_read":
           text =
             count === 1
-              ? "Read from Paperclip"
-              : `Read from Paperclip ${count} times`;
+              ? "Read from TVC"
+              : `Read from TVC ${count} times`;
           break;
         case "task_operation":
           text =

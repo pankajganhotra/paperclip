@@ -30,12 +30,12 @@ const AUTH_OPTIONS: Array<{ mode: GenericMcpAuthMode; title: string; description
   {
     mode: "auto",
     title: "Let Paperclip check",
-    description: "Paperclip asks the server what it needs and walks you through it.",
+    description: "TVC asks the server what it needs and walks you through it.",
   },
   {
     mode: "bearer",
     title: "Key or token",
-    description: "Paperclip sends your key as an Authorization header.",
+    description: "TVC sends your key as an Authorization header.",
   },
   {
     mode: "oauth",
@@ -76,7 +76,7 @@ export function genericMcpAuthSummary(input: {
         ? "You’ll sign in at the provider, using your own client ID."
         : "You’ll sign in at the provider.";
     default:
-      return "Paperclip asks the server how to sign in.";
+      return "TVC asks the server how to sign in.";
   }
 }
 
@@ -219,7 +219,7 @@ export function GenericMcpConnectStep({
         className={label ? "mt-2 h-11 font-mono" : "h-11 font-mono"}
       />
       <p className="mt-2 text-xs text-muted-foreground">
-        Grant this key access to what your agents need. Paperclip can’t increase its permissions.
+        Grant this key access to what your agents need. TVC can’t increase its permissions.
       </p>
     </div>
   );
@@ -369,7 +369,7 @@ export function GenericMcpConnectStep({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
             <div className="flex min-w-0 items-center gap-2 text-sm">
               <AppLogo name={matchedEntry.name} logoUrl={matchedEntry.branding.logoUrl} darkLogoUrl={matchedEntry.branding.darkLogoUrl} size={24} />
-              <span className="truncate">Paperclip has a guided setup for {matchedEntry.name}.</span>
+              <span className="truncate">TVC has a guided setup for {matchedEntry.name}.</span>
             </div>
             <Button type="button" size="sm" variant="outline" onClick={onUseMatchedEntry}>
               Use {matchedEntry.name}

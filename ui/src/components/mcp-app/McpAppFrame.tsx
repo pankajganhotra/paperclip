@@ -60,7 +60,7 @@ export interface McpAppFrameProps {
 /**
  * Renders an MCP Apps view. The document runs in an opaque-origin iframe
  * (`sandbox="allow-scripts"`, never `allow-same-origin`): it cannot reach
- * Paperclip's DOM, cookies or storage, and its network access is limited to
+ * TVC's DOM, cookies or storage, and its network access is limited to
  * the origins its server declared. Everything else goes through the
  * postMessage protocol in `mcp-app-host.ts`.
  */
@@ -185,7 +185,7 @@ export function McpAppFrame({
       title={title}
       srcDoc={srcDoc}
       // Never add allow-same-origin: the opaque origin is the boundary between
-      // the provider's view and Paperclip's session. No popups either: links
+      // the provider's view and TVC's session. No popups either: links
       // go through `ui/open-link`, which the host opens with noopener.
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
