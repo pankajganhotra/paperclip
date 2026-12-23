@@ -1082,6 +1082,22 @@ describe("OpenCodeServerDriver", () => {
     }
   });
 
+  it("points the tvcfree provider at the local free router (TVC-107)", async () => {
+    await chmod(fixture, 0o755);
+    const root = await mkdtemp(join(tmpdir(), "paperclip-opencode-tvcfree-"));
+    roots.push(root);
+    const driver = new OpenCodeServerDriver({ model: "tvcfree/free-fast", runtimeDirectory: root, command: fixture, environment: { PATH: process.env.PATH } });
+    const session = await driver.openSession({ runId: "tvcfree", normalizedSessionId: "tvcfree", workingDirectory: root });
+    try {
+      const configPath = join(root, "tvcfree", "config", "opencode", "opencode.json");
+      expect(JSON.parse(await readFile(configPath, "utf8")).provider.tvcfree).toMatchObject({
+        npm: "@ai-sdk/openai-compatible", options: { baseURL: "http://127.0.0.1:4010/v1", apiKey: "none" },
+      });
+    } finally {
+      await session.close({ reason: "test" });
+    }
+  });
+
   it("projects a custom connection into the isolated OpenCode config", async () => {
     await chmod(fixture, 0o755);
     const root = await mkdtemp(join(tmpdir(), "paperclip-opencode-routing-"));
