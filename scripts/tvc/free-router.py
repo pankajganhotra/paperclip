@@ -13,14 +13,16 @@ H = os.path.expanduser("~/.tvc")
 COOLDOWN = 300
 TIMEOUT = 90
 PROVIDERS = {
+    # Vercel Token Pass (GLM 5.3 allowance, no training). Use a Token Pass-scoped key so the limit is 429/403, never paid credits.
+    "vercel": ("https://ai-gateway.vercel.sh/v1", "ai-gateway-key"),
     "groq": ("https://api.groq.com/openai/v1", "groq-key"),
     "openrouter": ("https://openrouter.ai/api/v1", "openrouter-key"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-api-key"),
 }
 CHAINS = {
-    "free": [("groq", "openai/gpt-oss-120b"), ("openrouter", "nvidia/nemotron-3-ultra-550b-a55b:free"),
+    "free": [("vercel", "zai/glm-5.3"), ("groq", "openai/gpt-oss-120b"), ("openrouter", "nvidia/nemotron-3-ultra-550b-a55b:free"),
              ("gemini", "gemini-3-flash-preview"), ("openrouter", "z-ai/glm-5.3:free"), ("groq", "qwen/qwen3.8-27b")],
-    "free-fast": [("groq", "openai/gpt-oss-20b"), ("gemini", "gemini-3.5-flash-lite"),
+    "free-fast": [("vercel", "deepseek/deepseek-v4.1-flash"), ("groq", "openai/gpt-oss-20b"), ("gemini", "gemini-3.5-flash-lite"),
                   ("openrouter", "google/gemma-4-31b-it:free"), ("groq", "openai/gpt-oss-120b")],
 }
 _down: dict = {}
