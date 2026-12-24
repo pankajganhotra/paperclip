@@ -44,7 +44,7 @@ export function vercelConnectFailureMessage(code: VercelConnectFailureCode): str
     case "vercel_connect_unavailable":
       return "Vercel Connect is not configured on this Paperclip instance.";
     case "vercel_connect_auth_failed":
-      return "Paperclip could not authenticate to Vercel Connect. Repair or refresh the instance's Vercel authority.";
+      return "TVC could not authenticate to Vercel Connect. Repair or refresh the instance's Vercel authority.";
     case "vercel_connect_connector_not_found":
       return "Vercel Connect could not find an attached connector with that UID.";
     case "vercel_connect_authorization_required":

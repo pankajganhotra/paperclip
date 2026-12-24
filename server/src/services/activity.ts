@@ -91,7 +91,7 @@ export function describeRunRetry(
   }
   if (wake?.requestedByActorType === "user" && wake.reason && PERSON_RETRY_WAKE_REASONS.has(wake.reason)) {
     const name = personName?.trim() || "A board member";
-    return { kind: "person", personName: name, summary: `${name} pressed Retry on the failed run. Paperclip did not retry it automatically.` };
+    return { kind: "person", personName: name, summary: `${name} pressed Retry on the failed run. TVC did not retry it automatically.` };
   }
   return null;
 }

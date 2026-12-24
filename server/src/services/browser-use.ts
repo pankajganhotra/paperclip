@@ -1398,7 +1398,7 @@ export function browserUseService(
         if (confirmed.status !== "stopped")
           throw new BrowserUseError(
             502,
-            "Browser shutdown is not confirmed. Paperclip will retry.",
+            "Browser shutdown is not confirmed. TVC will retry.",
           );
         await db
           .update(browsers)
@@ -1509,8 +1509,8 @@ export function browserUseService(
           .set({
             error:
               s.stopRequested === "end"
-                ? "Browser shutdown is not confirmed. Paperclip will retry."
-                : "Browser synchronization failed. Paperclip will retry.",
+                ? "Browser shutdown is not confirmed. TVC will retry."
+                : "Browser synchronization failed. TVC will retry.",
           })
           .where(sessionLeaseFence(s));
       } finally {

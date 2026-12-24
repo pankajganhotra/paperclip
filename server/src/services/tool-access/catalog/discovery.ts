@@ -432,7 +432,7 @@ export function createToolCatalogDiscovery(db: Db, { now, audit, secrets, creden
       const authenticate = response.headers.get("www-authenticate") ?? "";
       // A bare 401 to a request that carried no credential is the server's
       // answer to "does it need a key?". Treat it like a challenge whose sign-in
-      // Paperclip cannot discover, so the person is asked for a key instead of
+      // TVC cannot discover, so the person is asked for a key instead of
       // seeing a raw HTTP status. A request that carried a credential (stored
       // secret, header, or a token or user info in the URL) keeps the raw
       // rejection: that credential needs replacing, not a new key.

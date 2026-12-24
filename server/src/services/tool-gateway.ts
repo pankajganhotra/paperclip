@@ -5220,7 +5220,7 @@ export function createToolGatewayService(
       detailsMarkdown:
         grantKind === "organization"
           ? "Vercel Connect reports that the shared organization identity needs authorization."
-          : "This run needs your personal authorization. Paperclip will not use another user's identity.",
+          : "This run needs your personal authorization. TVC will not use another user's identity.",
       target: {
         type: "custom" as const,
         key: `connection-authorization:${createHash("sha256").update(idempotencyKey).digest("hex")}`,
@@ -6268,7 +6268,7 @@ export function createToolGatewayService(
         const versions = asRecord(outcome)?.supportedVersions;
         if (!Array.isArray(versions)) return MCP_PROTOCOL_VERSION;
         const selected = selectMcpProtocolVersion(versions);
-        if (!selected) throw stdioProtocolError("This app uses an MCP version Paperclip does not support yet.", { connectionId: input.connection.id });
+        if (!selected) throw stdioProtocolError("This app uses an MCP version TVC does not support yet.", { connectionId: input.connection.id });
         return selected;
       } catch (error) {
         if (!(error instanceof ToolGatewayHttpError) || error.reasonCode !== "local_stdio_protocol_error") throw error;
@@ -6276,7 +6276,7 @@ export function createToolGatewayService(
         if (!modernError) return MCP_PROTOCOL_VERSION;
         if (modernError.code !== MCP_ERROR_UNSUPPORTED_PROTOCOL_VERSION || !modernError.supported) return MCP_MODERN_PROTOCOL_VERSION;
         const selected = selectMcpProtocolVersion(modernError.supported);
-        if (!selected) throw stdioProtocolError("This app uses an MCP version Paperclip does not support yet.", { connectionId: input.connection.id });
+        if (!selected) throw stdioProtocolError("This app uses an MCP version TVC does not support yet.", { connectionId: input.connection.id });
         return selected;
       } finally {
         clearTimeout(probeTimer);
@@ -6361,7 +6361,7 @@ export function createToolGatewayService(
     if (mcpInputRequired(result)) {
       throw new ToolGatewayHttpError(
         409,
-        "This app needs information Paperclip can't collect yet. Complete the step in the app, then try again.",
+        "This app needs information TVC can't collect yet. Complete the step in the app, then try again.",
         "provider_input_required",
         { connectionId: input.connection.id, catalogEntryId: input.entry?.id ?? null },
       );
@@ -6579,7 +6579,7 @@ export function createToolGatewayService(
     if (mcpInputRequired(record.result)) {
       throw new ToolGatewayHttpError(
         409,
-        "This app needs information Paperclip can't collect yet. Complete the step in the app, then try again.",
+        "This app needs information TVC can't collect yet. Complete the step in the app, then try again.",
         "provider_input_required",
         { connectionId: input.connection.id, method: input.method },
       );
@@ -7147,7 +7147,7 @@ export function createToolGatewayService(
         `${appName} asked for a password, key, or other secret in a form. Paperclip doesn't collect secrets that way, so nothing was shown. The app must ask for it through a secure link instead.`,
         "elicitation_sensitive_refused", invocationId ? { invocationId } : undefined)
       : new ToolGatewayHttpError(409,
-        `${appName} asked a question Paperclip can't show in the task chat. Complete this step in ${appName}, then try again.`,
+        `${appName} asked a question TVC can't show in the task chat. Complete this step in ${appName}, then try again.`,
         "elicitation_unsupported", invocationId ? { invocationId } : undefined);
   }
 
@@ -7680,7 +7680,7 @@ export function createToolGatewayService(
   }
   function mcpTaskCancelledError(byRun = false) {
     return new ToolGatewayHttpError(409, byRun
-      ? "The run was stopped, so Paperclip asked the app to cancel this action."
+      ? "The run was stopped, so TVC asked the app to cancel this action."
       : "This action was cancelled before it finished. Run it again if it is still needed.",
     "provider_task_cancelled");
   }
@@ -7691,7 +7691,7 @@ export function createToolGatewayService(
   }
   function mcpTaskNeedsInputError() {
     return new ToolGatewayHttpError(409,
-      "This app needs information Paperclip can't collect yet. Complete the step in the app, then call this tool again with the same arguments.",
+      "This app needs information TVC can't collect yet. Complete the step in the app, then call this tool again with the same arguments.",
       "provider_input_required");
   }
 
@@ -8522,7 +8522,7 @@ export function createToolGatewayService(
         throw new ToolGatewayHttpError(
           409,
           minted
-            ? "AWS refused the saved credentials, and Paperclip has made new ones. Retry the action explicitly; the original call was not replayed."
+            ? "AWS refused the saved credentials, and TVC has made new ones. Retry the action explicitly; the original call was not replayed."
             : "The provider rejected the saved OAuth token, which has now been refreshed. Retry the action explicitly; the original call was not replayed.",
           minted ? "credentials_refreshed_retry_required" : "oauth_refreshed_retry_required",
           { connectionId: connection.id, catalogEntryId: entry.id, execution },
@@ -9149,7 +9149,7 @@ export function createToolGatewayService(
         if (!pending.answerable) {
           throw new ToolGatewayHttpError(
             409,
-            "This app needs information Paperclip can't collect yet. Complete the step in the app, then try again.",
+            "This app needs information TVC can't collect yet. Complete the step in the app, then try again.",
             "provider_input_required",
             { connectionId: connection.id, catalogEntryId: entry.id, execution },
           );

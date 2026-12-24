@@ -166,7 +166,7 @@ function taskServer() {
         if (name === "authorize") Object.assign(task, { status: "input_required", awaiting: [], inputRequests: { consent: { method: "elicitation/create", params: { mode: "url", message: "Approve access", url: "https://auth.example.com/consent?flow=7" } } } });
         if (name === "ask_name") Object.assign(task, { status: "input_required", awaiting: ["who"], inputRequests: { who: { method: "elicitation/create", params: { mode: "form", message: "Who is deploying?", requestedSchema: { type: "object", required: ["name"], properties: { name: { type: "string", title: "Your name" } } } } } } });
         if (name === "explode") Object.assign(task, { completeAfter: 1, failInstead: true });
-        // A result Paperclip cannot record, standing in for a crash before the result is saved.
+        // A result TVC cannot record, standing in for a crash before the result is saved.
         if (name === "garbled") Object.assign(task, { completeAfter: 1, result: { content: "not a content list" } });
         tasks.set(taskId, task);
         return ok(body.id, { resultType: "task", ...view(taskId, task), status: task.status === "input_required" ? "working" : task.status });

@@ -75,7 +75,7 @@ export class RepeatedToolFailureGuard {
       this.#runRefusals += 1;
       if (prior.refusals >= TOOL_CALL_LOOP_REFUSAL_LIMIT || this.#runRefusals >= TOOL_CALL_LOOP_RUN_REFUSAL_LIMIT) {
         throw new ToolCallLoopError(call.tool, prior.refusals, this.#runRefusals, argumentNames(call.arguments), prior.status,
-          `This call was not run, and Paperclip stopped this turn: ${call.tool} was refused ${prior.refusals} times in this run with these exact arguments. `
+          `This call was not run, and TVC stopped this turn: ${call.tool} was refused ${prior.refusals} times in this run with these exact arguments. `
           + `${receivedArguments(call.arguments)} The task continues in a fresh session. ${TOOL_CALL_LOOP_HINT}`,
           prior.details);
       }
@@ -157,7 +157,7 @@ function returnedFailure(result: unknown): Omit<Failure, "count"> | null {
 function repeatedNote(count: number, call: ToolCall): string {
   return `This exact call has now failed ${count} times with the same arguments. ${receivedArguments(call.arguments)} `
     + "If you meant to send another argument, it did not arrive; send it as a top-level argument exactly as described above. "
-    + "Paperclip will not run this exact call again in this run. Change the arguments, or stop and tell the user what blocked you.";
+    + "TVC will not run this exact call again in this run. Change the arguments, or stop and tell the user what blocked you.";
 }
 
 function argumentNames(value: unknown): string[] {

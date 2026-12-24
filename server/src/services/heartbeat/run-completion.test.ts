@@ -908,7 +908,7 @@ describe.skipIf(!support.supported && !process.env.PAPERCLIP_TEST_DATABASE_URL)(
   // Staging incident shape: a server restart reattached a remote native runner whose turn was
   // still in flight. A storage outage then failed the reattachment, restart
   // recovery kept the workspace under a no-replay hold, and the run reported
-  // "Paperclip will retry automatically when storage is back" with no storage
+  // "TVC will retry automatically when storage is back" with no storage
   // wait scheduled. The task sat blocked for 15 hours behind a false promise.
   it.each([
     ["an outage", "ServiceUnavailable", 503, STORAGE_UNAVAILABLE_HELD_MESSAGE],
@@ -1149,7 +1149,7 @@ describe.skipIf(!support.supported && !process.env.PAPERCLIP_TEST_DATABASE_URL)(
   it("settles a refused /swarm as its own failure that nothing retries automatically", async () => {
     const f = await fixture();
     const refusal = new PaperclipRunnerProviderProfileError("antigravity_swarm_unavailable",
-      "The swarm did not finish after three attempts, so Paperclip stopped retrying it. Send /swarm again to start a new one.");
+      "The swarm did not finish after three attempts, so TVC stopped retrying it. Send /swarm again to start a new one.");
     await f.completion.failRun(f.failure(refusal));
     expect(await read(f.run.id)).toMatchObject({ status: "failed", errorCode: "antigravity_swarm_unavailable", error: refusal.message });
     expect(f.deps.scheduleBoundedRetryForRun).not.toHaveBeenCalled();

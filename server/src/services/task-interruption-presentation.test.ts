@@ -51,7 +51,7 @@ describe("saved governed wait shutdown", () => {
   it("explains exhausted shutdown recovery while preserving the saved work", () => {
     expect(projectTaskInterruption(issue, { run: pending, agent, paused: false, approval: false }, now))
       .toMatchObject({ state: "failed", canRetry: false, retryWait: { reason: "governed_wait_settlement",
-        message: "Paperclip couldn’t confirm shutdown. Your work is saved; continuation is paused." } });
+        message: "TVC couldn’t confirm shutdown. Your work is saved; continuation is paused." } });
   });
   it("keeps genuine approvals authoritative", () => {
     expect(projectTaskInterruption(issue, { run: pending, agent, paused: false, approval: true }, now))

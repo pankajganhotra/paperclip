@@ -140,7 +140,7 @@ const CHAT_QUESTION_FORM_DENIAL_MESSAGE =
   "This form is no longer authorized. Close it and open the linked Paperclip task.";
 
 /**
- * Provider callbacks must be acknowledged after Paperclip has durably denied a
+ * Provider callbacks must be acknowledged after TVC has durably denied a
  * stale or unauthorized submission. When the opaque form token is known, keep
  * the modal open with a safe field-level explanation; otherwise clear the
  * untrusted view without reflecting any callback details.

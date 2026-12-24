@@ -71,7 +71,7 @@
           "required": true,
           "placeholder": "Paste your Ditto API key",
           "secret": true,
-          "helperMd": "Ditto API keys are not scoped: a key reaches all data in its workspace, including permanent deletes, and actions are attributed to the user who created the key. Create a separate key for Paperclip so it can be removed independently, and set delete and link actions to Ask first before agents run unattended. Paperclip cannot narrow an existing key."
+          "helperMd": "Ditto API keys are not scoped: a key reaches all data in its workspace, including permanent deletes, and actions are attributed to the user who created the key. Create a separate key for Paperclip so it can be removed independently, and set delete and link actions to Ask first before agents run unattended. TVC cannot narrow an existing key."
         }
       ],
       "keyPlacement": {

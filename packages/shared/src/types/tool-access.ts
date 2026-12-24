@@ -1303,7 +1303,7 @@ export interface ConnectToolAppAuthChallenge {
   resource?: string | null;
   registrationSource?: ToolOAuthClientRegistrationSource | null;
   manualClientRequired?: boolean;
-  /** Plain-language reason shown with the client fields, when Paperclip has one. */
+  /** Plain-language reason shown with the client fields, when TVC has one. */
   manualClientReason?: string | null;
 }
 

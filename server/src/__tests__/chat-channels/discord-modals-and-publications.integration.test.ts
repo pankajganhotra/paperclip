@@ -2148,7 +2148,7 @@ describeEmbeddedPostgres("chat channels: discord modals and publications", () =>
       );
     expect(definiteFailureNotices).toHaveLength(1);
     const rejectedAttachmentNotice =
-      "Paperclip could not send the response attachment. The complete response remains on its Paperclip task for an operator to retry." +
+      "TVC could not send the response attachment. The complete response remains on its Paperclip task for an operator to retry." +
       ` Open task: https://paperclip.example/issues/${conversation.issueId}`;
     expect(definiteFailureNotices[0]).toMatchObject({
       commentId: null,

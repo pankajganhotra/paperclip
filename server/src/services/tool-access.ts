@@ -1873,7 +1873,7 @@ export function toolAccessService(
       && requestedResumeConnection?.config.sourceTemplateKey === galleryEntry?.slug,
     ));
     if (galleryEntry && input.link && paperclipPeerFromMcpUrl(input.link)) {
-      // Another Paperclip needs its own name, instructions and tool prefix,
+      // Another TVC needs its own name, instructions and tool prefix,
       // which only the "Connect your own MCP server" path sets up.
       throw badRequest(
         `That is a Paperclip address. Connect it with "Connect your own MCP server" instead of ${galleryEntry.name}.`,
@@ -2696,7 +2696,7 @@ export function toolAccessService(
         }
         if (!applicationRow) {
           throw conflict(
-            "Paperclip could not allocate a unique connection name",
+            "TVC could not allocate a unique connection name",
             {
               code: "tool_access_name_allocation_exhausted",
             },
@@ -4101,7 +4101,7 @@ export function toolAccessService(
     if (!isAwsMcpConnection(row) || row.config.connectionMethodKey !== "aws-role") {
       throw unprocessable("This connection does not use an AWS role.", { code: "aws_role_setup_unavailable" });
     }
-    // Without a usable public address Paperclip cannot sign, so a recorded issuer would only look usable.
+    // Without a usable public address TVC cannot sign, so a recorded issuer would only look usable.
     const origin = workloadIdentityIssuerOrigin();
     if (!origin.available) return { available: false, reason: origin.reason };
     const issuer = workloadIdentityIssuer(origin.origin, companyId);

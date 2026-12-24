@@ -187,7 +187,7 @@ const retryWaitMessages: Record<string, string> = {
   // A new click replaces a Retry declined for its requester's access with a
   // fresh attempt under the clicker's access, so Retry stays available.
   retry_authority_denied: "Retry could not start with the requesting user's access. Press Retry to start it with yours.",
-  previous_execution_unverified: "Retry can't continue because Paperclip can't confirm that the previous attempt stopped before it started work. Your message is saved.",
+  previous_execution_unverified: "Retry can't continue because TVC can't confirm that the previous attempt stopped before it started work. Your message is saved.",
   // An edited saved message can never be replayed; only new input continues.
   retry_source_changed: "Retry cannot continue because its saved message changed. Send a new message to continue from saved work.",
 };
@@ -197,7 +197,7 @@ export function taskRetryWaitMessage(reason: string): string {
   return retryWaitMessages[reason] ?? "Retry is waiting for execution checks. Your message is saved.";
 }
 
-const UNIDENTIFIED_RUNNER_STOP_MESSAGE = "Paperclip can't confirm that the previous run stopped. The server restarted after it started the agent but before it recorded the agent's process. "
+const UNIDENTIFIED_RUNNER_STOP_MESSAGE = "TVC can't confirm that the previous run stopped. The server restarted after it started the agent but before it recorded the agent's process. "
   + "If no agent is still working on this task, a board operator can confirm that it stopped, and your Retry starts right away. Your message is saved.";
 
 type RetryDependencies = { count: number; blocked: boolean; cancelled: boolean; savingFilesOnly: boolean };
@@ -378,7 +378,7 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
     return { ...base, state: settling ? "working" : "failed", canRetry: false,
       retryWait: { reason: "governed_wait_settlement", message: settling
         ? "Your work is saved. Paperclip is finishing shutdown."
-        : "Paperclip couldn’t confirm shutdown. Your work is saved; continuation is paused." } };
+        : "TVC couldn’t confirm shutdown. Your work is saved; continuation is paused." } };
   }
   if (retryAt && retryAt > now) return { ...base, state: "retry_scheduled",
     nextRetryAt: new Date(retryAt).toISOString(), canRetry: !preparationPending && !nativeResumeAt && run.status !== "scheduled_retry",

@@ -553,7 +553,7 @@ export function createOAuthGrantRefresh(db: Db, { now, store, leases, currentClo
           ? new Date(Date.now() + token.expiresIn * 1000).toISOString()
           : null;
         // A refresh carries no fresh authorization request, so the baseline stays what
-        // Paperclip asked for when *this* grant was authorized. Judging the response against
+        // TVC asked for when *this* grant was authorized. Judging the response against
         // the grant's own scopes instead would let an over-grant that the provider re-asserts
         // on every refresh read back as clean, because the widened grant would have become
         // its own baseline. The connection-level list is only a fallback for grants created

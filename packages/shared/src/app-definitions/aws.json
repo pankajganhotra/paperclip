@@ -151,7 +151,7 @@
             "pattern": "^A[A-Z0-9]{15,127}$",
             "maxLength": 128
           },
-          "helperMd": "Use a dedicated IAM user for this connection. It needs AWSMCPSignInOAuthAccessPolicy, sts:GetFederationToken, and the permissions agents should have; Paperclip cannot raise them."
+          "helperMd": "Use a dedicated IAM user for this connection. It needs AWSMCPSignInOAuthAccessPolicy, sts:GetFederationToken, and the permissions agents should have; TVC cannot raise them."
         },
         {
           "key": "secretAccessKey",
@@ -159,7 +159,7 @@
           "type": "password",
           "required": true,
           "secret": true,
-          "helperMd": "Use a dedicated IAM user for this connection. It needs AWSMCPSignInOAuthAccessPolicy, sts:GetFederationToken, and the permissions agents should have; Paperclip cannot raise them.",
+          "helperMd": "Use a dedicated IAM user for this connection. It needs AWSMCPSignInOAuthAccessPolicy, sts:GetFederationToken, and the permissions agents should have; TVC cannot raise them.",
           "placeholder": "Paste the secret access key"
         }
       ],

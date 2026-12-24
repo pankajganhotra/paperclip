@@ -242,7 +242,7 @@
           "required": true,
           "placeholder": "phx_...",
           "secret": true,
-          "helperMd": "Analytics objects, feature flags, experiments, error triage and other enabled product actions. readonly/feature/tool filters remain enforced. Create a key with read and write permissions for these actions; Paperclip cannot increase an existing key’s permissions."
+          "helperMd": "Analytics objects, feature flags, experiments, error triage and other enabled product actions. readonly/feature/tool filters remain enforced. Create a key with read and write permissions for these actions; TVC cannot increase an existing key’s permissions."
         }
       ],
       "keyPlacement": {

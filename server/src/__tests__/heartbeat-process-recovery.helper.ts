@@ -11851,7 +11851,7 @@ describeEmbeddedPostgres(`heartbeat orphaned process recovery (part ${part}/4)`,
         comments.find(
           (comment) =>
             comment.body.includes(
-              "did not finish the review, even after Paperclip asked again",
+              "did not finish the review, even after TVC asked again",
             ) &&
             noticeMetadataReferencesRecoveryAction(
               comment.metadata,
@@ -12753,10 +12753,10 @@ describeEmbeddedPostgres(`heartbeat orphaned process recovery (part ${part}/4)`,
     const comments = await selectRecoveryCommentsForIssue(issueId);
     expect(comments).toHaveLength(1);
     expect(comments[0]?.body).toContain(
-      "Paperclip stopped trying to recover this task automatically.",
+      "TVC stopped trying to recover this task automatically.",
     );
     expect(comments[0]?.body).toContain(
-      "This task was created to recover another task, so Paperclip does not create another recovery task for it.",
+      "This task was created to recover another task, so TVC does not create another recovery task for it.",
     );
     expect(comments[0]?.body).not.toMatch(/stranded_issue_recovery|Retry reason|assignment_recovery/);
     expect(comments[0]?.body).toContain(
@@ -15232,13 +15232,13 @@ describeEmbeddedPostgres(`heartbeat orphaned process recovery (part ${part}/4)`,
     const comments = await selectRecoveryCommentsForIssue(issueId);
     expect(comments).toHaveLength(1);
     expect(comments[0]?.body).toContain(
-      "Paperclip stopped trying to recover this task automatically.",
+      "TVC stopped trying to recover this task automatically.",
     );
     expect(comments[0]?.body).toContain(
       "The failure details are kept with the run",
     );
     expect(comments[0]?.body).toContain(
-      "This task was created to recover another task, so Paperclip does not create another recovery task for it.",
+      "This task was created to recover another task, so TVC does not create another recovery task for it.",
     );
     await expect(
       sourceBlockerIssueIds(companyId, sourceIssueId),

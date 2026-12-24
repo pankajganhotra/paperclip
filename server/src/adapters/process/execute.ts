@@ -51,7 +51,7 @@ async function executeProcess(ctx: AdapterExecutionContext): Promise<AdapterExec
     if (typeof v !== "string") continue;
     // Runtime PAPERCLIP_* always wins over config, and PAPERCLIP_API_KEY is
     // never accepted from config — the harness-minted run token is the only
-    // source. Other PAPERCLIP_* keys Paperclip did not assign flow through.
+    // source. Other PAPERCLIP_* keys TVC did not assign flow through.
     if (isForbiddenConfigEnvKey(k)) continue;
     if (isPaperclipRuntimeEnvKey(k) && k in env) continue;
     env[k] = v;

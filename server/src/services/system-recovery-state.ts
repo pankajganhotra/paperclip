@@ -204,7 +204,7 @@ export function exhaustedSystemRecoveryAction(state: SystemRecoveryState, eviden
       + "Finish or abort the Git operation, then use Retry to save the files again. The agent's result is kept, and the agent will not repeat its work.";
   const lostFiles = unrecoverableSavedFilesFailure(state);
   if (lostFiles)
-    return `Paperclip cannot recover the unsaved files from the previous run: ${unrecoverableSavedFilesReason(lostFiles)}. `
+    return `TVC cannot recover the unsaved files from the previous run: ${unrecoverableSavedFilesReason(lostFiles)}. `
       + "Retry continues the task in a new workspace from its recorded work, without those files. The agent will not repeat its completed actions.";
   if (isDeterministicRecoveryRefusal(state)) {
     const code = state.failure!.code;
@@ -215,7 +215,7 @@ export function exhaustedSystemRecoveryAction(state: SystemRecoveryState, eviden
       + "Retry runs the check again. The agent's result is saved, and the agent will not repeat its work.";
   }
   const tries = state.attempts > 1 ? ` after ${state.attempts} tries` : "";
-  return `Paperclip could not recover the agent's saved files${tries}. `
+  return `TVC could not recover the agent's saved files${tries}. `
     + "Press Retry to try again; the agent will not repeat its work.";
 }
 
@@ -246,7 +246,7 @@ function unrecoverableSavedFilesReason(failure: RecoveryFailure) {
 }
 
 export function unrecoverableSavedFilesNotice(failure: RecoveryFailure) {
-  return `Paperclip could not recover the unsaved files from the previous run: ${unrecoverableSavedFilesReason(failure)}. `
+  return `TVC could not recover the unsaved files from the previous run: ${unrecoverableSavedFilesReason(failure)}. `
     + "Retry continued this task in a new workspace from its recorded work: comments, documents, attachments and pushed commits. "
     + "Files that run did not save or push are not included. Its completed actions stay recorded and are not repeated.";
 }
@@ -256,10 +256,10 @@ export function isDeterministicRecoveryRefusal(state: Pick<SystemRecoveryState, 
 }
 
 const recoveryRefusalReasons: Partial<Record<RecoveryFailureCode, string>> = {
-  allocation_ownership_ambiguous: "Paperclip cannot prove which runs used the sandbox that holds the saved files",
+  allocation_ownership_ambiguous: "TVC cannot prove which runs used the sandbox that holds the saved files",
   source_binding_invalid: "the recorded source of the saved files does not match the run that saved them",
   snapshot_verification_failed: "the saved snapshot of the files did not pass verification",
   archive_unsafe: "the saved file archive contains entries that are not safe to apply",
   source_unavailable: "the saved files are no longer available where the run recorded them",
-  historical_source_missing: "Paperclip has no record of where the run kept the saved files",
+  historical_source_missing: "TVC has no record of where the run kept the saved files",
 };

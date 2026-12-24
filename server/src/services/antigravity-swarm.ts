@@ -299,7 +299,7 @@ async function selectSwarm(tx: Db, input: Parameters<typeof resolveAntigravitySw
     return { refusal: "The swarm for this request did not finish. Send /swarm again, or use Retry, to start it again." };
   }
   if (!manual && attempts.filter(run => ["failed", "timed_out"].includes(run.status)).length >= ANTIGRAVITY_SWARM_AUTOMATIC_ATTEMPTS) {
-    return { refusal: "The swarm did not finish after three attempts, so Paperclip stopped retrying it. Send /swarm again to start a new one." };
+    return { refusal: "The swarm did not finish after three attempts, so TVC stopped retrying it. Send /swarm again to start a new one." };
   }
   const refusal = antigravitySwarmRefusal({ enabled: await swarmEnabled(tx), agent: input.agent, remote: input.remote, planning: input.planning,
     ...(input.workMode !== undefined ? { workMode: input.workMode } : {}) });
@@ -317,7 +317,7 @@ async function selectSwarm(tx: Db, input: Parameters<typeof resolveAntigravitySw
       commentId,
       ...(input.replacedCommentIds.length ? { replacedCommentIds: input.replacedCommentIds } : {}),
       summary: (input.replacedCommentIds.length ? "Your latest /swarm request replaced the earlier one, which did not run. " : "") +
-        "Started a Google Antigravity swarm with helpers. Helper actions are approved automatically by Antigravity's auto mode. Paperclip does not sandbox the helpers on this computer and cannot see their shell commands, which can write outside the task folder (for example in temp directories). Usage is one total for the coordinator and its helpers.",
+        "Started a Google Antigravity swarm with helpers. Helper actions are approved automatically by Antigravity's auto mode. TVC does not sandbox the helpers on this computer and cannot see their shell commands, which can write outside the task folder (for example in temp directories). Usage is one total for the coordinator and its helpers.",
     },
   });
   return { commentId, request };

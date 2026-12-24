@@ -71,7 +71,7 @@ export function providerLimitForHold(run: ProviderRun, evidence: Record<string, 
   const resetAt = typeof reset === "string" && Number.isFinite(Date.parse(reset)) ? new Date(reset).toISOString() : null;
   const resume = evidence.providerLimitResume as { state?: string } | undefined;
   // Older holds persisted the scheduler's promise only in its canonical next action.
-  const automatic = evidence.providerLimitAutomatic ?? nextAction.includes("Paperclip will retry this task");
+  const automatic = evidence.providerLimitAutomatic ?? nextAction.includes("TVC will retry this task");
   const state = resume?.state === "requested" ? "retry_requested"
     : !resume && automatic === true ? "scheduled" : "needs_retry";
   const reportedReset = evidence.providerLimitEstimated || nextAction.includes("did not report") ? null : resetAt;

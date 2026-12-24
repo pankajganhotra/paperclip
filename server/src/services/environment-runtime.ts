@@ -1747,7 +1747,7 @@ function createSandboxEnvironmentDriver(
               pinnedSnapshotId = qualifiedSandboxSnapshotId(requalified.environment, input.companyId, parsed.config, selectedTemplate.value);
             }
             if (!pinnedSnapshotId) {
-              throw new Error(`sandbox_snapshot_qualification_required: Paperclip could not re-check this sandbox image before starting Paperclip Runner.${requalified.reason ? ` ${requalified.reason}` : ""}`);
+              throw new Error(`sandbox_snapshot_qualification_required: TVC could not re-check this sandbox image before starting Paperclip Runner.${requalified.reason ? ` ${requalified.reason}` : ""}`);
             }
           }
         }

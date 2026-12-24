@@ -243,7 +243,7 @@ export function createPublicMcpExecutor(db: Db, oauth: PublicMcpOAuth, api: ApiD
         return result;
       }
       await db.update(mcpMutationReceipts).set({ status: "unknown" }).where(eq(mcpMutationReceipts.id, receipt.id));
-      return { outcome: "unknown", requestId: key.requestId, message: "Paperclip did not confirm this action. Inspect the task and comments before another action; do not retry with a new requestId." };
+      return { outcome: "unknown", requestId: key.requestId, message: "TVC did not confirm this action. Inspect the task and comments before another action; do not retry with a new requestId." };
     }
   };
 }

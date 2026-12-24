@@ -100,7 +100,7 @@ const OAUTH_PROVIDER_ERROR_MESSAGES: Record<string, string> = {
  * Reduce a provider-supplied `error` to a bounded, allowlisted label safe to
  * keep in structured `details`. Returns `null` only when the provider sent no
  * `error` at all, so the caller can tell "silent failure" from "said something
- * Paperclip does not recognize".
+ * TVC does not recognize".
  */
 export function normalizeOAuthProviderError(value: unknown): string | null {
   if (typeof value !== "string" || value.length === 0) return null;

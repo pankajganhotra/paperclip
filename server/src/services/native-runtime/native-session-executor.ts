@@ -2085,7 +2085,7 @@ export function nativeToolCallLoopWaitResult(input: {
   const ref = `wakeup:${input.wakeId}`;
   return {
     ...nativeToolsRefreshWaitResult(input),
-    summary: "Paperclip stopped a tool call that kept failing the same way. The task continues in a fresh session.",
+    summary: "TVC stopped a tool call that kept failing the same way. The task continues in a fresh session.",
     completionClaim: {
       contractRevision: input.completionContract.revision,
       objectiveSatisfied: false,
@@ -9545,7 +9545,7 @@ function runnerIngressConnectionFailure(error: unknown, depth = 0): boolean {
 }
 
 const NATIVE_PROVIDER_SIDE_EFFECT_PENDING_ACTION =
-  "The saved provider session has an unfinished provider turn, or a tool call whose result never reached the runner, so Paperclip did not replace the session or retry it. Reconcile the action: check whether it ran and record the outcome. The task then continues in a fresh provider session in the same workspace. The saved session and workspace are unchanged.";
+  "The saved provider session has an unfinished provider turn, or a tool call whose result never reached the runner, so TVC did not replace the session or retry it. Reconcile the action: check whether it ran and record the outcome. The task then continues in a fresh provider session in the same workspace. The saved session and workspace are unchanged.";
 
 const RUNNER_TASK_ADMISSION_REJECTED_ACTION =
   "The execution provider refused to start this task. Review the admission reason before retrying. Automatic retries are stopped.";
@@ -13573,7 +13573,7 @@ async function executePaperclipNativeSessionAttempt(
         recoveryEvidence.recoveryMode === "bootstrap_retry" &&
         failureCode === "native_session_retry_exhausted";
       const startupExhaustedAction = sourceFailureCode === "runner_ingress_acquisition_failed"
-        ? `Paperclip could not acquire the computer's connection endpoint after ${attempt} attempts. Automatic retries are stopped. Inspect the computer provider's service status before retrying.`
+        ? `TVC could not acquire the computer's connection endpoint after ${attempt} attempts. Automatic retries are stopped. Inspect the computer provider's service status before retrying.`
         : null;
       const startupRetry =
         recoveryEvidence.recoveryMode === "bootstrap_retry" &&
@@ -13604,7 +13604,7 @@ async function executePaperclipNativeSessionAttempt(
           .then(rows => rows.some(row => nativeCheckpointRecordsCompletedTurn(row.runnerProfileJson, input.execution.binding.runId)))
           .catch(() => false);
       // An exhausted provider allowance is not ambiguous session state: the
-      // provider ended its turn. Say when it resets and whether Paperclip will
+      // provider ended its turn. Say when it resets and whether TVC will
       // retry then. A failed read only loses that detail.
       // A limit at session start has no turn event; its reset comes from this
       // failure. The hold keeps it: the run row keeps an earlier attempt's failure.

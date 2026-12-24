@@ -124,7 +124,7 @@ export async function assertIssueReviewVerdictActorAllowed(
   const requester = await resolveIssueReviewRequester(db, input.issue);
   if (!requester) {
     throw forbidden(
-      "Someone other than whoever sent this task for review must decide it, and Paperclip could not tell who sent it.",
+      "Someone other than whoever sent this task for review must decide it, and TVC could not tell who sent it.",
       {
         code: "review_policy_denied",
         policy,

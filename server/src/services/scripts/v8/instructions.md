@@ -204,7 +204,7 @@ python3 "$MUSE_CLIENT" --binding "$MUSE_BINDING" receipt --key "renew:$MUSE_ASSI
 
 Do not recalculate/rewrite that file while retrying the same renewal key. A later renewal needs a new key and a separately retained command.
 
-Do not run indefinitely: stop on the admitted deadline, declared completion, inability to proceed, or revoked authority. Never retry an unresolved private Muse effect based on Paperclip's receipt; Paperclip cannot observe all private tools.
+Do not run indefinitely: stop on the admitted deadline, declared completion, inability to proceed, or revoked authority. Never retry an unresolved private Muse effect based on Paperclip's receipt; TVC cannot observe all private tools.
 
 ## Ask a human, resume the same turn, then consume
 

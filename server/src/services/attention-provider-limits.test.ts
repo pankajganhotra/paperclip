@@ -47,6 +47,6 @@ describe("provider usage limits in the inbox", () => {
   it("keeps a queued retry waiting, and a known reset without an automatic retry actionable", () => {
     expect(providerLimitForHold(run, { ...scheduled, providerLimitResume: { state: "requested" } }, "").state).toBe("retry_requested");
     expect(providerLimitForHold(run, { providerLimitResetAt: reset }, "Retry this task.").state).toBe("needs_retry");
-    expect(providerLimitForHold(run, { providerLimitResetAt: reset }, "Paperclip will retry this task then.").state).toBe("scheduled");
+    expect(providerLimitForHold(run, { providerLimitResetAt: reset }, "TVC will retry this task then.").state).toBe("scheduled");
   });
 });

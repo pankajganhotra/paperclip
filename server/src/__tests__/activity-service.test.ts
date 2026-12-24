@@ -173,9 +173,9 @@ describeEmbeddedPostgres("activity service", () => {
     const byId = new Map(rows.map(row => [row.runId, row.retriedBy]));
     expect(byId.get(failedRunId)).toBeNull();
     expect(byId.get(boardRetryId)).toEqual({ kind: "person", personName: "Board",
-      summary: "Board pressed Retry on the failed run. Paperclip did not retry it automatically." });
+      summary: "Board pressed Retry on the failed run. TVC did not retry it automatically." });
     expect(byId.get(memberRetryId)).toEqual({ kind: "person", personName: "Sam Rivera",
-      summary: "Sam Rivera pressed Retry on the failed run. Paperclip did not retry it automatically." });
+      summary: "Sam Rivera pressed Retry on the failed run. TVC did not retry it automatically." });
     expect(byId.get(autoRetryId)).toEqual({ kind: "automatic",
       summary: "Paperclip retried the failed run automatically; no person pressed Retry." });
     expect(byId.get(inheritedRetryId)).toMatchObject({ kind: "automatic" });

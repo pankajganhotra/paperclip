@@ -64,10 +64,10 @@ export function accountingRetryDelayMs(attempt: number, random: () => number = M
   return Math.round(ceiling / 2 + random() * (ceiling / 2));
 }
 
-export const ACCOUNTING_CONTENTION_MESSAGE = "Paperclip could not save this run's budget or usage records because other "
+export const ACCOUNTING_CONTENTION_MESSAGE = "TVC could not save this run's budget or usage records because other "
   + "updates to the same run kept conflicting with them. Retry the run.";
 
-export const ACCOUNTING_WRITE_CONTENTION_MESSAGE = "Paperclip could not save these budget or usage changes because other "
+export const ACCOUNTING_WRITE_CONTENTION_MESSAGE = "TVC could not save these budget or usage changes because other "
   + "updates to the same company kept conflicting with them. Try again.";
 
 /** Bounded, SQL-free failure for exhausted serialization retries. `code`

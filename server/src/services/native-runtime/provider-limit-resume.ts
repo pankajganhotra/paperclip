@@ -149,11 +149,11 @@ export function providerLimitNextAction(plan: ProviderLimitResumePlan) {
   if (plan.estimated && plan.resetAt) {
     const unreported = "The provider did not report when its rate limit resets.";
     return plan.automatic
-      ? `${unreported} Paperclip will retry this task at ${plan.resetAt.toISOString()}; Retry starts it sooner if usage capacity is already restored.`
+      ? `${unreported} TVC will retry this task at ${plan.resetAt.toISOString()}; Retry starts it sooner if usage capacity is already restored.`
       : `${unreported} Retry the task after ${plan.resetAt.toISOString()}, or sooner if usage capacity is restored.`;
   }
   if (plan.automatic) {
-    return `The provider usage limit resets at ${plan.resetAt.toISOString()}. Paperclip will retry this task then; Retry starts it sooner if usage capacity is already restored.`;
+    return `The provider usage limit resets at ${plan.resetAt.toISOString()}. TVC will retry this task then; Retry starts it sooner if usage capacity is already restored.`;
   }
   return plan.resetAt
     ? `The provider usage limit resets at ${plan.resetAt.toISOString()}. Retry the task after that time, or sooner if usage capacity is restored.`
@@ -182,7 +182,7 @@ async function settle(db: Db, actionId: string, state: Record<string, unknown>, 
   if (publication) publishActivity(publication);
 }
 
-/** Why Paperclip did not retry after a reset it announced; the Retry stays.
+/** Why TVC did not retry after a reset it announced; the Retry stays.
  * Every give-up reason is listed, so no give-up leaves the promise standing. */
 const NOT_RETRIED = {
   source_run_mismatch: "the failed run no longer matches this hold",
@@ -214,7 +214,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   const done = async (reason: NotRetriedReason, extra: Record<string, unknown> = {}) => {
     // Replace a promise to retry with what the user can do now.
     const nextAction = action.evidence?.providerLimitResetAt
-      ? `Paperclip did not retry this task after the provider usage limit reset because ${NOT_RETRIED[reason]}. Retry the task when usage capacity is available.`
+      ? `TVC did not retry this task after the provider usage limit reset because ${NOT_RETRIED[reason]}. Retry the task when usage capacity is available.`
       : undefined;
     await settle(db, action.id, { state: "not_requested", reason, decidedAt: now.toISOString(), ...extra }, nextAction);
     return { requested: false as const, reason };

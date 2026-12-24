@@ -498,7 +498,7 @@ async function discoverMcpProtocol(input: McpInitializeInput): Promise<DiscoverO
   const result = record(record(payload)?.result);
   if (result && Array.isArray(result.supportedVersions)) {
     const selected = selectMcpProtocolVersion(result.supportedVersions);
-    if (!selected) throw new McpHttpInitializationError("This app uses an MCP version Paperclip does not support yet.", "initialize", response.status);
+    if (!selected) throw new McpHttpInitializationError("This app uses an MCP version TVC does not support yet.", "initialize", response.status);
     const capabilities = record(result.capabilities);
     return { protocolVersion: selected, ...(capabilities ? { capabilities } : {}) };
   }
@@ -506,7 +506,7 @@ async function discoverMcpProtocol(input: McpInitializeInput): Promise<DiscoverO
   if (modernError) {
     if (modernError.code !== MCP_ERROR_UNSUPPORTED_PROTOCOL_VERSION || !modernError.supported) return { protocolVersion: MCP_MODERN_PROTOCOL_VERSION };
     const selected = selectMcpProtocolVersion(modernError.supported);
-    if (!selected) throw new McpHttpInitializationError("This app uses an MCP version Paperclip does not support yet.", "initialize", response.status);
+    if (!selected) throw new McpHttpInitializationError("This app uses an MCP version TVC does not support yet.", "initialize", response.status);
     return { protocolVersion: selected };
   }
   return { legacy: true };

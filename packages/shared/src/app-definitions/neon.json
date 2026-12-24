@@ -99,7 +99,7 @@
           "required": true,
           "placeholder": "napi_... or neon_project_key_...",
           "secret": true,
-          "helperMd": "Project, branch, compute, snapshot, SQL and schema changes within the key’s reach. A project-scoped key limits access to one project with Editor rights; personal and organization keys reach every project they can access. Paperclip cannot increase an existing key’s permissions."
+          "helperMd": "Project, branch, compute, snapshot, SQL and schema changes within the key’s reach. A project-scoped key limits access to one project with Editor rights; personal and organization keys reach every project they can access. TVC cannot increase an existing key’s permissions."
         }
       ],
       "keyPlacement": {

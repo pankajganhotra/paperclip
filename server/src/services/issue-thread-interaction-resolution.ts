@@ -149,7 +149,7 @@ function reviewPolicyDeniedDecision(
     code: "review_policy_denied",
     message: requesterKnown
       ? "Whoever sent this task for review cannot also approve or reject it; someone else must submit the verdict."
-      : "Someone other than whoever sent this task for review must decide it, and Paperclip could not tell who sent it.",
+      : "Someone other than whoever sent this task for review must decide it, and TVC could not tell who sent it.",
     details: {
       policy: "not_creator",
       allowedActor: "writer_other_than_review_requester",

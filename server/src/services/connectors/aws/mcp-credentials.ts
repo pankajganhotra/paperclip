@@ -234,7 +234,7 @@ export function classifyAwsMcpError(step: Step, error: unknown): AwsMcpCredentia
         "error",
       );
     }
-    return new AwsMcpCredentialError("aws_unavailable", 503, "Paperclip could not prepare this AWS connection's identity. Try again.", "degraded");
+    return new AwsMcpCredentialError("aws_unavailable", 503, "TVC could not prepare this AWS connection's identity. Try again.", "degraded");
   }
   const transient = !status || status >= 500 || status === 429
     || ["ThrottlingException", "Throttling", "TimeoutError", "RequestTimeout", "IDPCommunicationError"].includes(name ?? "");

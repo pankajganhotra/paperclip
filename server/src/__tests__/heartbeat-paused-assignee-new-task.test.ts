@@ -112,7 +112,7 @@ describePostgres("new task for a manually paused assignee", () => {
     expect(saved.status).toBe("blocked");
     const comments = await db.select().from(issueComments).where(eq(issueComments.issueId, f.issueId));
     expect(comments.map(comment => comment.body)).toEqual([
-      "Morgan can't run right now, so Paperclip stopped this task instead of retrying it. It is still assigned to them. To continue, resume or fix the agent, or assign the task to someone else.",
+      "Morgan can't run right now, so TVC stopped this task instead of retrying it. It is still assigned to them. To continue, resume or fix the agent, or assign the task to someone else.",
     ]);
   }, 180_000);
 

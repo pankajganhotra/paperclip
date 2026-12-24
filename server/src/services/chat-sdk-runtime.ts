@@ -2420,7 +2420,7 @@ export class ChatSdkEndpointRuntime {
       responseDeadlineAt ?? Number.POSITIVE_INFINITY,
     );
     const retryableTimeout = () =>
-      new Response("Paperclip could not durably accept the event in time", {
+      new Response("TVC could not durably accept the event in time", {
         status: 503,
         headers: {
           "content-type": "text/plain; charset=utf-8",
@@ -2481,7 +2481,7 @@ export class ChatSdkEndpointRuntime {
           return retryableTimeout();
       }
       if (response.ok && attempt.callbackError !== undefined) {
-        return new Response("Paperclip could not durably accept the event", {
+        return new Response("TVC could not durably accept the event", {
           status: 503,
           headers: {
             "content-type": "text/plain; charset=utf-8",

@@ -3711,7 +3711,7 @@ describeEmbeddedPostgres("chat channels: teams ingress and media", () => {
         await vi.waitFor(() =>
           expect(channel.postEphemeral).toHaveBeenCalledWith(
             modalUser.userId,
-            "Paperclip could not open this form. Try the action again or open the linked Paperclip task.",
+            "TVC could not open this form. Try the action again or open the linked Paperclip task.",
             { fallbackToDM: false },
           ),
         );

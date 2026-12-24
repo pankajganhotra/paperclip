@@ -63,7 +63,7 @@
           "required": true,
           "placeholder": "Enter provider credential",
           "secret": true,
-          "helperMd": "Use an account key for the intended Windsor.ai organization and connect only source accounts needed for the task. Review write tools and source-specific effects; Paperclip cannot increase key permissions."
+          "helperMd": "Use an account key for the intended Windsor.ai organization and connect only source accounts needed for the task. Review write tools and source-specific effects; TVC cannot increase key permissions."
         }
       ],
       "keyPlacement": {

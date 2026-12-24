@@ -4,7 +4,7 @@ export const AI_KEY_VERIFICATION_FAILURES = {
   rateLimited: { code: "ai_connection_rate_limited", message: "The provider is limiting requests for this account right now. Wait a minute, then try again." },
   unavailable: { code: "ai_connection_provider_unavailable", message: "The provider is having problems right now. Try again in a few minutes." },
   timeout: { code: "ai_connection_verification_timeout", message: "The provider did not answer in time. Try again." },
-  unreachable: { code: "ai_connection_provider_unreachable", message: "Paperclip could not reach the provider. Check this server's network connection, then try again." },
+  unreachable: { code: "ai_connection_provider_unreachable", message: "TVC could not reach the provider. Check this server's network connection, then try again." },
   failed: { code: "ai_connection_verification_failed", message: "The provider could not verify this account. Try again." },
 } as const;
 

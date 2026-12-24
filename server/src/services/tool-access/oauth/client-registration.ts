@@ -217,7 +217,7 @@ async function adoptClientIdMetadataDocument(input: {
   /**
    * How the client already stored on this connection was obtained. Anything
    * unrecognised (including connections written before this field existed) reads
-   * as `manual`, which is the conservative answer: Paperclip will not silently
+   * as `manual`, which is the conservative answer: TVC will not silently
    * re-register over client material it cannot prove it minted.
    */
 function storedOAuthClientRegistrationSource(
@@ -476,7 +476,7 @@ function canRegisterOAuthClientDynamically(
       typeof oauth.clientId === "string" &&
       oauth.clientId.trim()
     ) {
-      // Paperclip cannot re-register on the operator's behalf: the credentials
+      // TVC cannot re-register on the operator's behalf: the credentials
       // came from a console this deployment does not control.
       throw unprocessable(
         "This connection's sign-in details no longer match the server it points at. Re-enter the client ID and secret to continue.",

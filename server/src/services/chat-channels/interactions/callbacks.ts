@@ -354,8 +354,8 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
             authorizationMode: "safe_notice",
             threadId: event.event.threadId,
             userId: event.event.user.userId,
-            text: "Paperclip could not open this form. Try the action again or open the linked Paperclip task.",
-            fallbackText: "Paperclip could not open this form.",
+            text: "TVC could not open this form. Try the action again or open the linked Paperclip task.",
+            fallbackText: "TVC could not open this form.",
             settleDelivery: false,
           } as const)
         : null;

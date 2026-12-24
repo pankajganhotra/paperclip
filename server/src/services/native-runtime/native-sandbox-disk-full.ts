@@ -6,7 +6,7 @@ import { NATIVE_RUN_PAYLOAD_TOO_LARGE } from "./native-run-payload-too-large.js"
 export const NATIVE_SANDBOX_DISK_FULL = "sandbox_disk_full" as const;
 
 export const NATIVE_SANDBOX_DISK_FULL_ACTION =
-  "The agent filled the disk of its computer, so its runner stopped. Paperclip does not repeat this automatically: "
+  "The agent filled the disk of its computer, so its runner stopped. TVC does not repeat this automatically: "
   + "a new computer has the same disk size, and the same work would fill it again. Ask the agent to use less disk space, "
   + "for example by deleting build output, caches or dependencies it no longer needs, then press Retry.";
 

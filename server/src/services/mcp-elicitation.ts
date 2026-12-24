@@ -202,7 +202,7 @@ function fieldsOf(schema: Record<string, unknown> | null): Field[] | null {
 const CONTINUE_QUESTION_ID = "continue";
 
 /**
- * The card for one form question, or why Paperclip will not show it. A form
+ * The card for one form question, or why TVC will not show it. A form
  * asking for a secret is refused before anything is shown; a schema outside
  * the spec's flat primitive subset is refused rather than shown partly.
  */

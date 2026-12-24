@@ -70,7 +70,7 @@ export function retainedSourceFallbackNote(input: { runId: string; snapshotId: s
   const files = input.quarantine.state === "captured"
     ? `They are attached to this task as ${input.quarantine.filename} (attachment ${input.quarantine.attachmentId}), without secrets, repository metadata or dependency directories. Inspect them and re-apply anything still needed deliberately.`
     : "They could not be read, so they are not available.";
-  return `Paperclip could not verify the unsaved file changes of run ${input.runId}, so they were not applied. `
+  return `TVC could not verify the unsaved file changes of run ${input.runId}, so they were not applied. `
     + `This task continues from ${from}. ${files} Check which work from that run needs redoing. `
     + "Its completed external actions remain recorded and must not be repeated.";
 }

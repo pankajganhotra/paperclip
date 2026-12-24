@@ -82,7 +82,7 @@ const WORKSPACE_SCAN_NOTICES: Record<string, { title: string; nextAction: string
   remote_workspace_restore_failed: { title: "Saved workspace could not be restored", nextAction: REMOTE_WORKSPACE_RESTORE_NEXT_ACTION },
   plugin_worker_unavailable: { title: "Environment plugin was not running", nextAction: "The plugin that starts this agent's sandbox was not running, so no agent work started. Press Retry once it is running again." },
   workspace_storage_pending: { title: "Project storage was still being prepared", nextAction: "The project's workspace storage was not ready yet, so no agent work started. Press Retry once the project's storage is ready." },
-  environment_provider_unavailable: { title: "Environment provider was temporarily unavailable", nextAction: "Paperclip kept retrying automatically for 30 minutes, but the provider was still unavailable. No agent work started. Retry the task once the provider is available." },
+  environment_provider_unavailable: { title: "Environment provider was temporarily unavailable", nextAction: "TVC kept retrying automatically for 30 minutes, but the provider was still unavailable. No agent work started. Retry the task once the provider is available." },
   reusable_sandbox_resume_failed: { title: "Saved sandbox could not be resumed", nextAction: "The sandbox service did not start the saved sandbox in time. "
     + "The saved sandbox and its files were kept, and no agent work started. Paperclip tries again automatically." },
   workspace_git_scan_saturated: { title: "Workspace scan queue is full", nextAction: "The server was too busy to read the task's files, so no agent work started. Press Retry to start it again." },
@@ -197,14 +197,14 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
     if (configurationIncomplete?.holderStale === true) {
       return {
         title: "Shared workspace still held",
-        body: "Paperclip stopped before the agent started because another run still holds this task's shared workspace but has produced no output for more than an hour, and this execution environment cannot place concurrent agents in one physical shared folder.",
+        body: "TVC stopped before the agent started because another run still holds this task's shared workspace but has produced no output for more than an hour, and this execution environment cannot place concurrent agents in one physical shared folder.",
         nextAction: "Stop the other run on this task, or choose a separate workspace for this task, then press Retry.",
         tone: "danger",
       };
     }
     return {
       title: "Shared workspace unavailable",
-      body: "Paperclip stopped before the agent started because this task allows concurrent agents in a shared workspace that another live run is using, and this execution environment cannot place concurrent agents in one physical shared folder.",
+      body: "TVC stopped before the agent started because this task allows concurrent agents in a shared workspace that another live run is using, and this execution environment cannot place concurrent agents in one physical shared folder.",
       nextAction: "Select an isolated task workspace, use a local or SSH environment, or change shared workspace concurrency from `allow` so the task waits for the other run.",
       tone: "danger",
     };
@@ -221,14 +221,14 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
     if (readNonEmptyStringField(configurationIncomplete, "homeMode") === "preconfigured") {
       return {
         title: "Isolated Runner home required",
-        body: "Paperclip stopped before the agent started because this agent runs in a plugin-provided environment, which requires a managed AI connection. A preconfigured Runner home does not use the agent's AI connection. The task is blocked until the agent uses an isolated Runner home.",
+        body: "TVC stopped before the agent started because this agent runs in a plugin-provided environment, which requires a managed AI connection. A preconfigured Runner home does not use the agent's AI connection. The task is blocked until the agent uses an isolated Runner home.",
         nextAction: "Switch this agent to an isolated Runner home in Configuration, then retry the task.",
         tone: "danger",
       };
     }
     return {
       title: "AI connection required",
-      body: "Paperclip stopped before the agent started because this agent runs in a plugin-provided environment, which requires a managed AI connection. The task is blocked until the agent has one.",
+      body: "TVC stopped before the agent started because this agent runs in a plugin-provided environment, which requires a managed AI connection. The task is blocked until the agent has one.",
       nextAction: "Choose an AI connection for this agent in Configuration, then retry the task.",
       tone: "danger",
     };
@@ -244,7 +244,7 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
   if (readNonEmptyStringField(configurationIncomplete, "reason") === "ai_connection_incompatible") {
     return {
       title: "AI connection conflicts with project settings",
-      body: "Paperclip stopped before the agent started because this agent's managed AI connection conflicts with authentication settings "
+      body: "TVC stopped before the agent started because this agent's managed AI connection conflicts with authentication settings "
         + "in the project or the agent's arguments, such as an API key, token or apiKeyHelper. The task is blocked until the conflict is removed.",
       nextAction: "Remove the API key, token or apiKeyHelper from the project's Claude or Codex settings or the agent's arguments, "
         + "or choose a different AI connection for this agent, then retry the task.",
@@ -262,7 +262,7 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
   if (readNonEmptyStringField(configurationIncomplete, "reason") === "dot_subscription_expired") {
     return {
       title: "Dot event subscription expired",
-      body: "Paperclip stopped before starting the run because this Dot's event subscription expired. Event subscriptions last up to 24 hours; the existing pairing is still valid.",
+      body: "TVC stopped before starting the run because this Dot's event subscription expired. Event subscriptions last up to 24 hours; the existing pairing is still valid.",
       nextAction: "Ask the Dot to subscribe to paperclip.dot.mailbox_updated again (no new pairing is needed), then press Retry.",
       tone: "danger",
     };
@@ -270,7 +270,7 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
   if (readNonEmptyStringField(configurationIncomplete, "reason") === "dot_pairing_required") {
     return {
       title: "Dot connection needs pairing",
-      body: "Paperclip stopped before starting the run because this Dot is not paired with a verified event subscription and completed event test. Automatic retries cannot repair a missing connection.",
+      body: "TVC stopped before starting the run because this Dot is not paired with a verified event subscription and completed event test. Automatic retries cannot repair a missing connection.",
       nextAction: "Pair the Dot and complete the event test in the agent's connection settings, then press Retry.",
       tone: "danger",
     };
@@ -278,7 +278,7 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
   if (readNonEmptyStringField(configurationIncomplete, "reason") === "dot_disabled") {
     return {
       title: "OpenAI Dot is disabled",
-      body: "Paperclip stopped before starting the run because OpenAI Dot is disabled in experimental settings. Automatic retries cannot enable it.",
+      body: "TVC stopped before starting the run because OpenAI Dot is disabled in experimental settings. Automatic retries cannot enable it.",
       nextAction: "Enable OpenAI Dot in Instance settings → Experimental, then press Retry.",
       tone: "danger",
     };
@@ -286,7 +286,7 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
   if (readNonEmptyStringField(configurationIncomplete, "reason") === "dot_config_invalid") {
     return {
       title: "Dot configuration needs attention",
-      body: "Paperclip stopped before starting the run because this Dot agent's configuration is invalid (it requires per-turn lifecycle, externally billed provider acknowledgement, no custom model, and a paired binding).",
+      body: "TVC stopped before starting the run because this Dot agent's configuration is invalid (it requires per-turn lifecycle, externally billed provider acknowledgement, no custom model, and a paired binding).",
       nextAction: "Update this Dot agent's configuration in its settings, then press Retry.",
       tone: "danger",
     };
@@ -296,7 +296,7 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
     const pluginStatus = readNonEmptyStringField(configurationIncomplete, "pluginStatus") ?? "not ready";
     return {
       body:
-        `Paperclip stopped before dispatching the adapter because the sandbox provider plugin \`${pluginKey}\` ` +
+        `TVC stopped before dispatching the adapter because the sandbox provider plugin \`${pluginKey}\` ` +
         `is in status \`${pluginStatus}\` and cannot lease a sandbox. Runs will keep failing the same way until the ` +
         `plugin is \`ready\` again. Moving it to \`blocked\` so an operator can ${sandboxProviderPluginRemedy(pluginStatus)} ` +
         "before resuming.",
@@ -316,7 +316,7 @@ export function buildConfigurationIncompleteRecoveryNoticeSeed(
 export function buildExecutionReviewParticipantRecoveryNoticeSeed(): StrandedRecoveryNoticeSeed {
   return {
     body:
-      "The reviewer for this task did not finish the review, even after Paperclip asked again. " +
+      "The reviewer for this task did not finish the review, even after TVC asked again. " +
       "Choose a reviewer, or press Retry to ask the same reviewer again.",
     title: "Review recovery stalled",
     tone: "danger",
@@ -360,8 +360,8 @@ export function buildStrandedRecoveryEscalationNotice(input: {
   const seed = workspaceScan ? {
     ...workspaceScan,
     body: retriesItself
-      ? `Paperclip could not prepare the workspace before the agent started. ${workspaceScan.nextAction}`
-      : `Paperclip could not prepare the workspace before the agent started. Automatic recovery could not continue. ${workspaceScan.nextAction}`,
+      ? `TVC could not prepare the workspace before the agent started. ${workspaceScan.nextAction}`
+      : `TVC could not prepare the workspace before the agent started. Automatic recovery could not continue. ${workspaceScan.nextAction}`,
     tone: "danger" as const,
   } : SETUP_FAILURE_NOTICES[input.sourceRun?.errorCode ?? ""] ?? input.seed;
   const fallbackBody = input.fallbackBody?.trim();

@@ -7,7 +7,7 @@ import { DELIVERY_QUEUES, notifyDeliveryWork } from "../delivery-work-notificati
 import type { OwnerProof } from "../owner-proof.js";
 import type { InProgressRecord, OwnableKind } from "./ownership-registry.js";
 
-/** Recovery action cause: a stuck record whose owner Paperclip cannot judge. */
+/** Recovery action cause: a stuck record whose owner TVC cannot judge. */
 export const OWNER_UNPROVABLE_CAUSE = "ownership_owner_unprovable";
 export { OWNER_GONE_ATTESTATION_KEY } from "./human-gate-evidence.js";
 
@@ -43,7 +43,7 @@ export function requestOwnerGoneConfirmation(kindId: string) {
       evidence: { kind: kindId, recordId: record.recordId, runId: record.runId, proof: context.proof.reason,
         recordUpdatedAt },
       nextAction: "A resource from this task's earlier run was recorded before Paperclip stored which server held it, "
-        + "so Paperclip cannot verify that the server stopped. Confirm that the previous server process has stopped "
+        + "so TVC cannot verify that the server stopped. Confirm that the previous server process has stopped "
         + "(for example, its container was replaced), and recovery releases the resource.",
     }).onConflictDoNothing();
   };

@@ -245,7 +245,7 @@ export function createClientCredentialsService(db: Db, deps: Dependencies) {
     const self = await signInServiceMetadata(new URL(serverUrl).origin);
     if (self) return self;
     throw unprocessable(
-      "Paperclip couldn't find this server's sign-in service. Enter the sign-in service address or token URL from the provider's docs.",
+      "TVC couldn't find this server's sign-in service. Enter the sign-in service address or token URL from the provider's docs.",
       { code: "client_credentials_server_not_found" },
     );
   }

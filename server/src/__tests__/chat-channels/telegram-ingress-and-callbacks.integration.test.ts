@@ -2748,7 +2748,7 @@ describeEmbeddedPostgres("chat channels: telegram ingress and callbacks", () => 
     });
 
     // Sample again at send time so a status waiting behind an older provider
-    // operation cannot report a state Paperclip has already left.
+    // operation cannot report a state TVC has already left.
     await db
       .update(issues)
       .set({ status: "done", completedAt: new Date(), updatedAt: new Date() })

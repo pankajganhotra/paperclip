@@ -604,7 +604,7 @@ export function createChatConfiguration(db: Db, options: ChatConfigurationOption
         );
       }
       if (!endpoint.setup.webhookVerifiedAt) {
-        throw conflict("Paperclip has not received a verified Slack callback yet", {
+        throw conflict("TVC has not received a verified Slack callback yet", {
           code: "chat_webhook_not_verified",
         });
       }

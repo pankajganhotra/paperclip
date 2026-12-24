@@ -610,7 +610,7 @@ describeEmbeddedPostgres("authorization service", () => {
   it.each([
     ["deny_missing_membership", "The person this agent acts for is no longer an active member of this company."],
     ["deny_company_boundary", "The person this agent acts for cannot act in this company."],
-    ["deny_unauthenticated", "Paperclip could not confirm who the person this agent acts for is."],
+    ["deny_unauthenticated", "TVC could not confirm who the person this agent acts for is."],
     ["deny_missing_grant", "The person this agent acts for does not have permission to change this task."],
     ["deny_no_grant", "The person this agent acts for does not have permission to change this task."],
     ["deny_scope", "The person this agent acts for does not have permission to change this task."],
@@ -621,7 +621,7 @@ describeEmbeddedPostgres("authorization service", () => {
     ["deny_agent_interaction", "Agents are not allowed to change this task in this company; a person who manages permissions can change this."],
     ["deny_issue_private", "The person this agent acts for cannot see this private task."],
     ["deny_project_private", "The person this agent acts for cannot see this private project."],
-    ["inbox_target_user_unresolved", "Paperclip could not tell whose inbox this is."],
+    ["inbox_target_user_unresolved", "TVC could not tell whose inbox this is."],
     ["inbox_management_disabled", "This person has turned off agent management of their inbox."],
     ["inbox_agent_not_allowed", "This agent is not on the list of agents this person allows to manage their inbox."],
   ] as const)("explains a delegated-user %s denial in plain words", (reason, expected) => {

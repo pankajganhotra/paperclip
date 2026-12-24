@@ -105,7 +105,7 @@
   "docsUrl": "https://shopify.dev/docs/apps/build/storefront-mcp/servers/storefront",
   "setupPrerequisite": {
     "title": "Launch the storefront before connecting",
-    "description": "Shopify's Storefront MCP is a public, no-auth endpoint. Paperclip cannot use the merchant's Shopify Admin session to bypass a private storefront.",
+    "description": "Shopify's Storefront MCP is a public, no-auth endpoint. TVC cannot use the merchant's Shopify Admin session to bypass a private storefront.",
     "steps": [
       "Select a Shopify plan; Shopify keeps trial storefronts private until a plan is selected.",
       "In Shopify Admin, open Online Store → Preferences and set Storefront visibility to Public (remove password protection).",

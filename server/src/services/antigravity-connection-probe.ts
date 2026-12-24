@@ -37,7 +37,7 @@ export function antigravityConnectionProbeFailure(companyId: string, error: unkn
     ...(admission ? { retryable: admission[1] === "true" } : {}),
   }, installation ? "Antigravity installation check failed before account verification" : "Antigravity runtime admission check failed");
   return { adapterType: "paperclip_runner", status: "fail", testedAt: new Date().toISOString(), checks: [{ code, level: "error",
-    message: installation ? "Paperclip could not complete the local Google Antigravity installation check."
+    message: installation ? "TVC could not complete the local Google Antigravity installation check."
       : "Google Antigravity could not complete its runtime check.",
     hint: installation ? "The instance operator needs to repair this runtime before Test can verify your Google connection."
       : "Retry Test. If it still fails, ask your Paperclip operator to inspect the runtime check.",
@@ -77,8 +77,8 @@ export async function probeAntigravityExecutionTarget(
   try {
     response = await runAdapterExecutionTargetShellCommand(`antigravity-pack-${randomUUID()}`, target, command,
       { cwd: target.remoteCwd, env: {}, timeoutSec: 20 });
-  } catch { return failed("antigravity_remote_check_failed", "Paperclip could not reach this cloud environment. Retry Test."); }
-  if (response.timedOut) return failed("antigravity_remote_check_failed", "Paperclip could not reach this cloud environment. Retry Test.");
+  } catch { return failed("antigravity_remote_check_failed", "TVC could not reach this cloud environment. Retry Test."); }
+  if (response.timedOut) return failed("antigravity_remote_check_failed", "TVC could not reach this cloud environment. Retry Test.");
   if (response.exitCode !== 0) return unavailable();
   const [os, arch, ...manifestLines] = response.stdout.split("\n");
   if (os?.trim() !== "Linux" || arch?.trim() !== "x86_64") {

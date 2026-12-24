@@ -81,7 +81,7 @@ describePostgres("quota-scoped provider limit holds for /swarm", () => {
     const { deferred, deps } = await defer(f, "antigravity_cli");
     expect(deferred).toBe(true);
     const [, , patch] = deps.setRunStatusIfRunning.mock.calls[0] as unknown as [string, string, { error: string; resultJson: Record<string, unknown> }];
-    expect(patch.error).toMatch(/^Swarms are out of quota for now\. Paperclip will try again after .+; other work on this agent continues\.$/);
+    expect(patch.error).toMatch(/^Swarms are out of quota for now\. TVC will try again after .+; other work on this agent continues\.$/);
     expect(patch.resultJson.providerLimitWait).toMatchObject({ quotaScope: "antigravity_cli" });
     // A later successful swarm clears it; an ordinary success does not.
     const ordinaryOk = await seed([{ ...swarmLimited(10), contextSnapshot: SWARM },

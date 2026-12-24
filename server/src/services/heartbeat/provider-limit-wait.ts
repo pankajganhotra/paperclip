@@ -106,7 +106,7 @@ export function createProviderLimitWait(db: Db, deps: ProviderLimitWaitDependenc
     const resetAt = cooldown.resetAt.toISOString();
     const message = quotaScope !== null
       // A limit on a separate quota (such as Google's Antigravity CLI for swarms) holds only that kind of work.
-      ? `${quotaScopeLabel(quotaScope)} are out of quota for now. Paperclip will try again after ${resetAt}; other work on this agent continues.`
+      ? `${quotaScopeLabel(quotaScope)} are out of quota for now. TVC will try again after ${resetAt}; other work on this agent continues.`
       : cooldown.resetReported
       ? `This agent's provider usage limit has a reported reset at ${resetAt}. Work is held; a retry must recheck availability before starting work.`
       : `This agent's provider usage limit has no reported reset time. Work is held; a retry can recheck availability after ${resetAt}; the limit may still apply then.`;

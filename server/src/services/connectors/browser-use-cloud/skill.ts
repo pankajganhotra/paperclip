@@ -29,5 +29,5 @@ Stopping the agent and ending the browser are separate operations.
 
 A per-run maxCostUsd can lower the configured/budget cap but cannot raise it.
 If start reports an uncertain result, do not automatically start another paid
-run. Paperclip will locate and stop possible provider work; report the pending recovery to the human.
+run. TVC will locate and stop possible provider work; report the pending recovery to the human.
 `;

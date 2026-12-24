@@ -194,7 +194,7 @@ describe("Dot onboarding with an operator-issued pairing capability", () => {
     const shortLived = await f.begin({ scope: "paperclip:agent" });
     const shortPreview = await request(app).post(`/api/${prefix}/requests/${shortLived}/dot-pairing/preview`).set("Origin", config.origin).send({ pairingCode: f.pairing.pairingCode });
     expect(shortPreview.status).toBe(200);
-    expect(shortPreview.body.accessDuration).toBe("15 minutes. This client did not ask for ongoing access, so Paperclip cannot renew it. Reconnect it from the Dot setup prompt.");
+    expect(shortPreview.body.accessDuration).toBe("15 minutes. This client did not ask for ongoing access, so TVC cannot renew it. Reconnect it from the Dot setup prompt.");
     expect(preview.body).toMatchObject({ company: { id: f.company.id, name: f.company.name }, agent: { id: f.agent.id, name: f.agent.name } });
     expect(JSON.stringify(preview.body)).not.toContain(f.pairing.pairingCode);
     expect(await db.select().from(mcpOauthGrants).where(eq(mcpOauthGrants.userId, f.userId))).toHaveLength(0);

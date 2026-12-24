@@ -359,7 +359,7 @@ export async function terminalizeLegacyExecution(input: {
         },
         nextAction: hasRequiredWorkspaceRecovery(updated.resultJson)
           || hasWorkspaceRestoreFailure(updated.resultJson) ? UNRESTORED_FILES_NEXT_ACTION
-          : "The run stopped before it finished, and Paperclip cannot tell which of its last actions took effect. "
+          : "The run stopped before it finished, and TVC cannot tell which of its last actions took effect. "
             + "Press Retry to continue the task in a fresh run; the agent checks those actions before repeating any.",
         maxAttempts: 3,
         wakePolicy: null,

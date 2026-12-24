@@ -30,7 +30,7 @@ const MAX_HEADER_VALUE_LENGTH = 8_192;
  * `connection`/`keep-alive`/`te`/`trailer`/`transfer-encoding`/`upgrade` are
  * hop-by-hop (RFC 9110 §7.6.1) and belong to the fetch implementation.
  * `content-length`/`host` frame and route the request. `cookie` would attach
- * ambient browser-style credentials that Paperclip cannot scope or rotate.
+ * ambient browser-style credentials that TVC cannot scope or rotate.
  * `proxy-*` targets an intermediary rather than the MCP server.
  */
 const FORBIDDEN_HEADER_NAMES = new Set([

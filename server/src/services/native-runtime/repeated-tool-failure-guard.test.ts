@@ -37,7 +37,7 @@ describe("repeated identical failing tool calls", () => {
     expect(second?.message).toContain(first!.message);
     expect(second?.message).toContain("failed 2 times with the same arguments");
     expect(second?.message).toContain("Arguments received each time: operationId, pathParams, query, responseText.");
-    expect(second?.message).toContain("Paperclip will not run this exact call again in this run");
+    expect(second?.message).toContain("TVC will not run this exact call again in this run");
 
     // Both the correction and the refusal name a call the model can copy.
     const example = '{"operationId":"PATCH /api/issues/{id}","pathParams":{"id":"issue-a"},"body":{"title":"<title>"}}';
@@ -147,7 +147,7 @@ describe("repeated identical failing tool calls", () => {
     expect(second).toMatchObject({ ok: false, status: 422, data: rejected(422).data });
     expect(second.guidance).toContain("failed 2 times with the same arguments");
     expect(second.guidance).toContain("Arguments received each time: body, operationId, pathParams.");
-    expect(second.guidance).toContain("Paperclip will not run this exact call again in this run");
+    expect(second.guidance).toContain("TVC will not run this exact call again in this run");
 
     for (const n of [3, 4]) {
       const blocked = await failure(epoch, call(n));
