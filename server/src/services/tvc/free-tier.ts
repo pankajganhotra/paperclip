@@ -37,7 +37,7 @@ export async function freeRouterHealthy(fetcher: typeof fetch = fetch): Promise<
 
 /** The pinned OpenCode binary the runner will use exists for this CPU and starts. Else free agents would fail every run. */
 export async function opencodeRunnable(): Promise<boolean> {
-  const dir = { x64: "opencode-linux-x64-baseline", arm64: "opencode-linux-arm64" }[process.arch];
+  const dir = ({ x64: "opencode-linux-x64-baseline", arm64: "opencode-linux-arm64" } as Record<string, string>)[process.arch];
   const plat = process.platform === "darwin" ? `opencode-darwin-${process.arch}` : process.platform === "linux" ? dir : undefined;
   if (!plat) return false;
   try {
